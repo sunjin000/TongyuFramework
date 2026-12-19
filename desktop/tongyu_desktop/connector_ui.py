@@ -1,10 +1,14 @@
 """WorkBuddy-inspired connector market and local browser authorization UI."""
-from PySide6.QtCore import Qt, QSize, QTimer, QByteArray
+from PySide6.QtCore import Qt, QSize, QTimer, QByteArray, QEvent
 from PySide6.QtGui import QPixmap, QPainter
 from PySide6.QtSvg import QSvgRenderer
 from PySide6.QtWidgets import (QApplication,QFrame,QGridLayout,QHBoxLayout,QLabel,
     QPushButton,QScrollArea,QSizePolicy,QVBoxLayout,QWidget)
 from .auth_session import AuthSession, auth_log, open_authorization_browser
+from .responsive_grid import (RESPONSIVE_GRID_MIN_CARD_WIDTH,
+    RESPONSIVE_GRID_CARD_HEIGHT, RESPONSIVE_GRID_GAP, expert_catalog_columns)
+from .ui.controls import CardIconButton
+from .ui.icons import line_icon
 
 # Local original vector illustrations; no network requests or unofficial brand assets.
 ICONS={
@@ -35,8 +39,8 @@ class ConnectorGrid(QScrollArea):
     def __init__(self,action):
         super().__init__();self.action=action;self.items=[];self.cards=[];self.query='';self.category='全部';self.columns=0;self.state='idle';self.identity=None
         self.setWidgetResizable(True);self.setFrameShape(QFrame.Shape.NoFrame);self.setHorizontalScrollBarPolicy(Qt.ScrollBarPolicy.ScrollBarAlwaysOff)
-        self.inner=QWidget();self.inner.setObjectName('connectorContent');self.setWidget(self.inner)
-        self.grid=QGridLayout(self.inner);self.grid.setContentsMargins(1,5,5,8);self.grid.setSpacing(14);self.grid.setAlignment(Qt.AlignmentFlag.AlignTop)
+        self.inner=QWidget();self.inner.setObjectName('connectorContent');self.setWidget(self.inner);self.viewport().installEventFilter(self)
+        self.grid=QGridLayout(self.inner);self.grid.setContentsMargins(0,5,0,8);self.grid.setHorizontalSpacing(RESPONSIVE_GRID_GAP);self.grid.setVerticalSpacing(RESPONSIVE_GRID_GAP);self.grid.setAlignment(Qt.AlignmentFlag.AlignTop)
         self.empty=QLabel('暂无匹配连接器');self.empty.setObjectName('muted');self.empty.setAlignment(Qt.AlignmentFlag.AlignCenter);self.empty.setMinimumHeight(120);self.grid.addWidget(self.empty,0,0)
         self.setStyleSheet('''QWidget#connectorContent {background:#fcfefe;}
             QFrame#connectorCard {background:#ffffff;border:1px solid #e0ebf1;border-radius:13px;}
@@ -44,12 +48,9 @@ class ConnectorGrid(QScrollArea):
             QLabel#connectorName {font-size:16px;font-weight:600;color:#17394b;background:transparent;}
             QLabel#connectorDescription {font-size:12px;color:#788b97;background:transparent;}
             QLabel#connectorState {font-size:11px;color:#6f8694;background:transparent;}
-            QPushButton#connectorPlus {background:#e1f1fa;color:#25648a;border:0;border-radius:8px;font-size:21px;font-weight:500;padding:0;}
-            QPushButton#connectorPlus:hover {background:#bde2f5;}
-            QPushButton#connectorPlus:disabled {background:#edf1f3;color:#99a9b1;}
-            QPushButton#connectorUse {background:#eaf4fa;color:#24658a;border:0;border-radius:6px;padding:5px 10px;font-size:12px;}
+            QPushButton#connectorUse {background:#eaf4fa;color:#24658a;border:0;border-radius:6px;padding:0 10px;height:34px;min-height:0;font-size:12px;}
             QPushButton#connectorUse:hover {background:#d3eaf8;}
-            QPushButton#connectorManage {background:transparent;color:#718794;border:0;padding:5px 8px;font-size:11px;}
+            QPushButton#connectorManage {background:transparent;color:#718794;border:0;padding:0 8px;height:34px;min-height:0;font-size:11px;}
             QPushButton#connectorManage:hover {color:#24658a;}
         ''')
 
@@ -67,13 +68,17 @@ class ConnectorGrid(QScrollArea):
 
     def filter_text(self,query):self.query=query.strip().casefold();self.reflow()
     def filter_category(self,category):self.category=category;self.reflow()
-    def column_count(self):return max(1,min(3,(max(1,self.viewport().width())+14)//310))
+    def column_count(self):return expert_catalog_columns(self.viewport().width())
     def resizeEvent(self,event):
         super().resizeEvent(event)
         if hasattr(self,'grid') and self.column_count()!=self.columns:self.reflow()
+    def eventFilter(self,watched,event):
+        if watched is self.viewport() and event.type()==QEvent.Type.Resize:
+            if hasattr(self,'grid') and self.column_count()!=self.columns:self.reflow()
+        return super().eventFilter(watched,event)
     def reflow(self):
-        cols=self.column_count();self.columns=cols;count=0;self.grid.removeWidget(self.empty)
-        for i in range(3):self.grid.setColumnStretch(i,1 if i<cols else 0)
+        cols=self.column_count();previous_columns=self.columns;self.columns=cols;count=0;self.grid.removeWidget(self.empty)
+        for i in range(max(1,previous_columns,cols)):self.grid.setColumnStretch(i,1 if i<cols else 0)
         for card,data,*_ in self.cards:
             self.grid.removeWidget(card);info=TEXT.get(data.get('id'),(data.get('name',''),data.get('description',''),data.get('category','扩展能力'),''))
             hay=' '.join(map(str,(*info,data.get('id',''),data.get('name',''),data.get('description','')))).casefold()
@@ -85,14 +90,14 @@ class ConnectorGrid(QScrollArea):
 
     def make_card(self,data):
         cid=data['id'];title,description,category,meta=TEXT.get(cid,(data.get('name','连接器'),data.get('description',''),data.get('category','扩展能力'),''))
-        card=QFrame();card.setObjectName('connectorCard');card.setMinimumHeight(126);card.setSizePolicy(QSizePolicy.Policy.Expanding,QSizePolicy.Policy.Fixed)
+        card=QFrame();card.setObjectName('connectorCard');card.setFixedHeight(RESPONSIVE_GRID_CARD_HEIGHT);card.setMinimumWidth(RESPONSIVE_GRID_MIN_CARD_WIDTH);card.setSizePolicy(QSizePolicy.Policy.Expanding,QSizePolicy.Policy.Fixed)
         v=QVBoxLayout(card);v.setContentsMargins(15,13,13,12);v.setSpacing(8)
-        head=QHBoxLayout();head.setSpacing(12)
-        logo=QLabel();logo.setFixedSize(46,46);logo.setAlignment(Qt.AlignmentFlag.AlignCenter);logo.setPixmap(connector_icon(cid));head.addWidget(logo)
-        col=QVBoxLayout();col.setSpacing(5)
+        head=QHBoxLayout();head.setSpacing(12);head.setAlignment(Qt.AlignmentFlag.AlignTop)
+        logo=QLabel();logo.setFixedSize(46,46);logo.setAlignment(Qt.AlignmentFlag.AlignCenter);logo.setPixmap(connector_icon(cid));head.addWidget(logo,0,Qt.AlignmentFlag.AlignTop)
+        col=QVBoxLayout();col.setContentsMargins(0,0,0,0);col.setSpacing(5);col.setAlignment(Qt.AlignmentFlag.AlignTop)
         name=QLabel(title);name.setTextFormat(Qt.TextFormat.PlainText);name.setObjectName('connectorName');col.addWidget(name)
         desc=QLabel(description);desc.setTextFormat(Qt.TextFormat.PlainText);desc.setWordWrap(True);desc.setObjectName('connectorDescription');col.addWidget(desc);head.addLayout(col,1)
-        plus=QPushButton('＋');plus.setObjectName('connectorPlus');plus.setFixedSize(30,30);plus.setCursor(Qt.CursorShape.PointingHandCursor);plus.clicked.connect(lambda checked=False,d=data:self.action(d,'connect'));head.addWidget(plus,0,Qt.AlignmentFlag.AlignTop);v.addLayout(head)
+        plus=CardIconButton(line_icon('add','#25648a',size=20));plus.setProperty('cardRole','icon');plus.setProperty('cardTone','blue');plus.setToolTip('连接');plus.setAccessibleName('连接');plus.setCursor(Qt.CursorShape.PointingHandCursor);plus.clicked.connect(lambda checked=False,d=data:self.action(d,'connect'));head.addWidget(plus,0,Qt.AlignmentFlag.AlignTop);v.addLayout(head)
         foot=QHBoxLayout();foot.setSpacing(6)
         status=QLabel(meta);status.setObjectName('connectorState');status.setTextFormat(Qt.TextFormat.PlainText);foot.addWidget(status,1)
         use=QPushButton('使用');use.setObjectName('connectorUse');use.clicked.connect(lambda checked=False,d=data:self.action(d,'use'));foot.addWidget(use)
@@ -112,11 +117,11 @@ class ConnectorGrid(QScrollArea):
                 connected=available and self.state=='connected';working=self.state=='connecting'
                 status.setText(('● 已连接 · 部分授权 · ' if (self.identity or {}).get('authorization_partial') else '● 已连接 · ')+str((self.identity or {}).get('name',''))[:16] if connected else '◌ 正在授权…' if working else '个人 OAuth · '+('连接失败，可重试' if self.state=='error' else '未连接') if available else '服务端尚未开放')
                 status.setStyleSheet('color:#168c78;' if connected else 'color:#bd8b29;' if working else '')
-                plus.setText('✓' if connected else '…' if working else '＋');plus.setToolTip('已连接' if connected else '一键连接飞书（自动打开官方网页）');plus.setEnabled(available and not working and not connected)
+                plus.setIcon(line_icon('checkmark' if connected else 'refresh' if working else 'add','#25648a',size=20));plus.setToolTip('已连接' if connected else '一键连接飞书（自动打开官方网页）');plus.setEnabled(available and not working and not connected)
                 use.setVisible(connected);manage.setVisible(connected)
             else:
                 status.setText((TEXT.get(cid,('','','',''))[3] or ('公开检索 · 未实测' if available else '待开发'))+(' · 可调用' if available else ''));status.setStyleSheet('')
-                plus.setText('›' if available else '＋');plus.setToolTip('打开' if available else '尚未开放');plus.setEnabled(available)
+                plus.setIcon(line_icon('arrow-right' if available else 'add','#25648a' if available else '#7f929c',size=20));plus.setProperty('cardTone','blue' if available else 'muted');plus.setToolTip('打开' if available else '尚未开放');plus.setEnabled(available)
                 use.hide();manage.hide()
 
 
@@ -136,7 +141,7 @@ class AuthStatus:
         self.panel.setObjectName('feishuAuthStatus')
         self.panel.setStyleSheet('''QWidget#feishuAuthStatus {background:#f3f9fd;border:1px solid #c6dfed;border-radius:6px;}
             QLabel#feishuAuthText {color:#235d7b;font-size:12px;}
-            QPushButton {font-size:12px;padding:4px 8px;min-height:20px;}
+            QPushButton {font-size:12px;padding:0 10px;height:32px;min-height:0;}
         ''')
         row = QHBoxLayout(self.panel)
         row.setContentsMargins(8, 3, 6, 3)

@@ -73,7 +73,7 @@ QWidget#sidebar QListWidget#navigation::item { padding:5px 10px; border-radius:7
 QWidget#sidebar QListWidget#navigation::item:selected { background:#bfe2f7; color:#173c50; font-weight:600; }
 QWidget#sidebar QListWidget#recent { border:0; padding:0; background:transparent; }
 QWidget#sidebar QPushButton#navAction { font-size:14px; font-weight:400; border:0; border-radius:7px; padding:6px 10px; }
-QWidget#sidebar QPushButton#profile { font-size:14px; padding:8px 10px; border:0; border-radius:7px; }
+QWidget#sidebar QPushButton#profile { font-size:14px; padding:0 10px; min-height:34px; max-height:34px; border:0; border-radius:7px; }
 QWidget#sidebar QPushButton#profile:hover { background:#d4eaf8; }
 QTreeWidget#workspaceTree { font-size:13px; }
 QTreeWidget#workspaceTree::item { min-height:28px; padding:3px 5px; border-radius:6px; }
@@ -82,11 +82,51 @@ QWidget#sidebar QScrollBar::handle:vertical { background:#b8d3e2; border-radius:
 QWidget#taskHome { background:#ffffff; }
 QLabel#chatTitle { font-size:18px; font-weight:600; color:#203b4a; padding:7px 0 11px; border-bottom:1px solid #edf1f4; }
 QTextBrowser#conversation { background:#fff; border:0; padding:0px; color:#284657; font-size:15px; }
-QFrame#composer { border:1px solid #cadfe9; border-radius:19px; background:#fff; }
+QWidget#composerGroup { background:#dceff9; border-radius:20px; }
+QFrame#composer { border:1px solid #cadfe9; border-radius:19px; background:#ffffff; }
 QFrame#composer QPlainTextEdit { border:0; background:transparent; font-size:15px; padding:6px 5px; }
 QFrame#composer QPushButton#chip, QFrame#composer QPushButton#thinkingChip { font-size:12px; border-radius:12px; padding:5px 9px; }
-QFrame#composer QPushButton#composerPlus { background:transparent; }
-QFrame#composer QPushButton#composerPlus:hover { background:#e9f3f9; }
-QFrame#composerFoot { background:transparent; border:0; }
+QFrame#composerFoot { background:#dceff9; border:0; border-bottom-left-radius:18px; border-bottom-right-radius:18px; }
 QFrame#composerFoot QPushButton#flat { font-size:12px; padding:4px 7px; }
+
+/* Final chat-control layer: the four composer controls paint one shared
+   capsule surface in FluentArrowButton; this stylesheet only resets the
+   native QPushButton surface so it cannot cover the custom capsule. */
+QFrame#composer QPushButton#composerDropdown {
+    background:transparent;
+    color:#234e67;
+    border:0;
+    padding:0 10px;
+}
+QFrame#composer QPushButton#composerDropdown:focus { border:0; }
+QFrame#composer QPushButton#sendCircle { border-radius:50%; }
+QPushButton#toolbarPill {
+    background:transparent;
+    color:#234e67;
+    border:0;
+    border-radius:20px;
+    padding:2px 8px;
+    min-height:0;
+}
+QPushButton#toolbarPill:hover { background:#e5f4fb; }
+QPushButton#toolbarPill:checked,
+QPushButton#toolbarPill[popupOpen="true"] { background:#d8eef9; color:#174f70; }
+QPushButton#toolbarPill[arrow="true"] { padding-right:24px; }
+/* Research is a toggle, not a dropdown. */
+QPushButton#researchToggle609 {
+    background:transparent;
+    color:#234e67;
+    border:0;
+    border-radius:16px;
+    padding:2px 10px;
+    min-height:0;
+}
+QPushButton#researchToggle609:hover { background:#eaf6fb; }
+QPushButton#researchToggle609:checked { background:#eaf6fb; color:#174f70; }
+QPushButton#researchToggle609:focus { border:0; }
+QPushButton#sendCircle {
+    min-width:36px; max-width:36px;
+    min-height:36px; max-height:36px;
+    height:36px; border-radius:18px;
+}
 """

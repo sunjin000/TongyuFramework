@@ -4,24 +4,25 @@ No network I/O on the Qt event thread; caller submits load/save operations.
 from PySide6.QtCore import Qt
 from PySide6.QtWidgets import (QDialog,QVBoxLayout,QHBoxLayout,QLabel,QListWidget,QListWidgetItem,
     QPlainTextEdit,QCheckBox,QComboBox,QSpinBox,QPushButton,QDialogButtonBox,QInputDialog,QMessageBox)
+from .ui.controls import CONTROL_HEIGHT, FormComboBox, FormSpinBox, prepare_form_dialog, set_button_role
 
 
 def _button(row,text,fn):
-    b=QPushButton(text);b.clicked.connect(fn);row.addWidget(b);return b
+    b=QPushButton(text);set_button_role(b,'secondary');b.setProperty('tongyuControl', True);b.clicked.connect(fn);row.addWidget(b);return b
 
 
 def open_context(owner,sid,data,memories):
     """Per-session settings. Project sources come only from the local group list."""
     settings=data['settings']; snap=data.get('last_context') or {}
-    dlg=QDialog(owner);dlg.setWindowTitle('上下文与记忆管理');dlg.resize(760,660)
+    dlg=prepare_form_dialog(QDialog(owner));dlg.setWindowTitle('上下文与记忆管理');dlg.resize(760,660)
     layout=QVBoxLayout(dlg);layout.setContentsMargins(18,16,18,16);layout.setSpacing(9)
     title=QLabel('上下文管理');title.setObjectName('sectionTitle');layout.addWidget(title)
     info=QLabel('近期原文 + 历史摘录；仅检索明确选择的同分组会话及记忆。不会修改原始对话。');info.setWordWrap(True);layout.addWidget(info)
     row=QHBoxLayout();history=QCheckBox('使用本会话历史');history.setChecked(settings['history']);row.addWidget(history)
-    row.addWidget(QLabel('近期完整轮次'));turns=QSpinBox();turns.setRange(1,40);turns.setValue(settings['recent_turns']);row.addWidget(turns)
-    row.addWidget(QLabel('估算输入预算'));budget=QSpinBox();budget.setRange(4096,524288);budget.setSingleStep(4096);budget.setValue(settings['input_budget']);row.addWidget(budget);layout.addLayout(row)
+    row.addWidget(QLabel('近期完整轮次'));turns=FormSpinBox();turns.setRange(1,40);turns.setValue(settings['recent_turns']);row.addWidget(turns)
+    row.addWidget(QLabel('估算输入预算'));budget=FormSpinBox();budget.setRange(4096,524288);budget.setSingleStep(4096);budget.setValue(settings['input_budget']);row.addWidget(budget);layout.addLayout(row)
     hint=QLabel('预算为保守 UTF-8 长度估算，不是供应商实际 Token 上限；当前输入始终保留。');hint.setObjectName('muted');hint.setWordWrap(True);layout.addWidget(hint)
-    group=QComboBox();group.addItem('不使用分组历史',None)
+    group=FormComboBox();group.addItem('不使用分组历史',None)
     store=getattr(owner.workspace,'store',None);groups=store.groups if store else []
     for g in groups:group.addItem(g['name'],g['id'])
     selected=settings.get('group_id')
@@ -91,14 +92,14 @@ def open_context(owner,sid,data,memories):
         for x in snap.get('sources',[]):lines.append(f"{labels.get(x['kind'],x['kind'])} · {x.get('title') or x.get('id')} · {x.get('estimated_input',0)}\n{x.get('preview','来源已不可用')}")
     else:lines.append('尚无上下文快照；发送新消息后可查看。')
     preview.setPlainText('\n\n'.join(lines));layout.addWidget(preview,2)
-    buttons=QDialogButtonBox(QDialogButtonBox.StandardButton.Save|QDialogButtonBox.StandardButton.Cancel);buttons.button(QDialogButtonBox.StandardButton.Save).setText('保存设置');buttons.accepted.connect(dlg.accept);buttons.rejected.connect(dlg.reject);layout.addWidget(buttons)
+    buttons=QDialogButtonBox(QDialogButtonBox.StandardButton.Save|QDialogButtonBox.StandardButton.Cancel);save_button=buttons.button(QDialogButtonBox.StandardButton.Save);cancel_button=buttons.button(QDialogButtonBox.StandardButton.Cancel);save_button.setText('保存设置');set_button_role(save_button,'primary');set_button_role(cancel_button,'secondary');buttons.accepted.connect(dlg.accept);buttons.rejected.connect(dlg.reject);layout.addWidget(buttons)
     if dlg.exec()!=QDialog.DialogCode.Accepted:return None
     ids=[sources.item(i).data(Qt.ItemDataRole.UserRole) for i in range(sources.count()) if sources.item(i).checkState()==Qt.CheckState.Checked]
     return {'history':history.isChecked(),'recent_turns':turns.value(),'input_budget':budget.value(),'group_id':group.currentData(),'project_sessions':ids,'memories':use_memory.isChecked()},pending
 
 
 def open_task_context(owner,data):
-    dlg=QDialog(owner);dlg.setWindowTitle('协作工作记忆与检查点');dlg.resize(690,520);layout=QVBoxLayout(dlg)
+    dlg=prepare_form_dialog(QDialog(owner));dlg.setWindowTitle('协作工作记忆与检查点');dlg.resize(690,520);layout=QVBoxLayout(dlg)
     recovery=data.get('recovery',{});label=QLabel(f"检查点 {recovery.get('checkpoint_count',0)} 个 · 任务修订 {recovery.get('revision',0)}");layout.addWidget(label)
     preview=QPlainTextEdit();preview.setReadOnly(True);lines=[]
     for x in data.get('sources',[]):
@@ -106,4 +107,4 @@ def open_task_context(owner,data):
     for x in recovery.get('supplements',[]):lines.append('用户补充\n'+str(x.get('answer','')))
     if data.get('prior_revision_steps'):lines.append('保留的旧修订结果：'+', '.join(data['prior_revision_steps'])+'（需重新核验）')
     preview.setPlainText('\n\n'.join(lines) or recovery.get('reason','暂无记录'));layout.addWidget(preview,1)
-    buttons=QDialogButtonBox(QDialogButtonBox.StandardButton.Close);buttons.rejected.connect(dlg.reject);layout.addWidget(buttons);dlg.exec()
+    dlg.exec()

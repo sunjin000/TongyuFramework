@@ -5,8 +5,10 @@ import difflib
 from PySide6.QtCore import Qt, QSize, QPoint
 from PySide6.QtWidgets import (QFrame,QVBoxLayout,QHBoxLayout,QPushButton,QLineEdit,
     QListWidget,QListWidgetItem,QFileDialog,QInputDialog,QMessageBox,QDialog,
-    QLabel,QPlainTextEdit,QTreeWidget,QTreeWidgetItem,QMenu,QComboBox,QTabWidget)
+    QLabel,QPlainTextEdit,QTreeWidget,QTreeWidgetItem,QMenu,QComboBox,QTabWidget,QSizePolicy)
+from .ui.controls import FormComboBox, FormLineEdit, FluentArrowButton, prepare_form_dialog, set_button_role
 from .api import BrainError
+from .ui.menu_style import prepare_popup_menu
 from .workspace import (WorkspaceStore, safe_root, relative_selection, make_context, make_folder_context,
                         parse_edits, apply_edit, save_new, READ_SUFFIXES, MAX_FILES)
 
@@ -14,19 +16,20 @@ ROLE=Qt.ItemDataRole.UserRole
 YES=QMessageBox.StandardButton.Yes
 
 
-class GroupPopup(QFrame):
+class GroupPopup(QDialog):
     def __init__(self, ui):
-        super().__init__(ui.owner,Qt.WindowType.Popup|Qt.WindowType.FramelessWindowHint)
+        super().__init__(ui.owner,Qt.WindowType.Dialog|Qt.WindowType.FramelessWindowHint)
+        prepare_form_dialog(self)
         self.setAttribute(Qt.WidgetAttribute.WA_DeleteOnClose)
         self.setObjectName('composerPopup'); self.ui=ui; self.setFixedWidth(282)
         layout=QVBoxLayout(self);layout.setContentsMargins(8,8,8,8);layout.setSpacing(4)
-        self.search=QLineEdit();self.search.setObjectName('popupSearch');self.search.setMinimumHeight(34);self.search.setPlaceholderText('搜索分组');layout.addWidget(self.search)
+        self.search=FormLineEdit();self.search.setObjectName('popupSearch');self.search.setPlaceholderText('搜索分组');layout.addWidget(self.search)
         self.items=QListWidget();self.items.setObjectName('popupResults');self.items.setMinimumHeight(65);self.items.setMaximumHeight(245);layout.addWidget(self.items)
         self.items.itemClicked.connect(self.pick);self.items.itemActivated.connect(self.pick)
         self.search.textChanged.connect(self.refresh)
         sep=QFrame();sep.setFixedHeight(1);sep.setStyleSheet('background:#e6edf2;border:0;');layout.addWidget(sep)
         for title,icon,action in [('新建分组','new',lambda:ui.add_group(True)),('选择本地文件夹','folder',lambda:ui.add_group(False)),('取消分组','close',ui.remove_selection)]:
-            b=QPushButton(title);b.setObjectName('popupFooter');b.setIcon(ui.icon(icon));b.setMinimumHeight(34);b.clicked.connect(lambda checked=False,f=action:self.action(f));layout.addWidget(b)
+            b=QPushButton(title);b.setObjectName('popupFooter');set_button_role(b,'tertiary');b.setProperty('tongyuControl', True);b.setIcon(ui.icon(icon));b.clicked.connect(lambda checked=False,f=action:self.action(f));layout.addWidget(b)
         self.refresh('')
 
     def refresh(self,text):
@@ -66,9 +69,9 @@ class WorkspaceUI:
         self.tree.itemClicked.connect(self.tree_pick);self.tree.setContextMenuPolicy(Qt.ContextMenuPolicy.CustomContextMenu);self.tree.customContextMenuRequested.connect(self.tree_menu);layout.addWidget(self.tree,1)
 
     def footer(self,layout):
-        self.group_button=QPushButton('选择分组  ⌄');self.group_button.setObjectName('flat');self.group_button.setIcon(self.icon('folder'));self.group_button.clicked.connect(self.open_popup);layout.addWidget(self.group_button)
-        self.files_button=QPushButton('文件 0');self.files_button.setObjectName('flat');self.files_button.setIcon(self.icon('paperclip'));self.files_button.clicked.connect(self.file_scope_menu);layout.addWidget(self.files_button);self.files_button.hide()
-        self.permission=QPushButton('默认权限');self.permission.setObjectName('flat');self.permission.setIcon(self.icon('shield'));self.permission.clicked.connect(self.permission_menu);layout.addWidget(self.permission)
+        self.group_button=FluentArrowButton('选择分组');self.group_button.setProperty('pillSurface',True);self.group_button.setObjectName('toolbarPill');self.group_button.setStyleSheet('QPushButton#toolbarPill { background:transparent; border:0; color:#234e67; padding:2px 24px 2px 8px; }');self.group_button.setSizePolicy(QSizePolicy.Policy.Maximum,QSizePolicy.Policy.Fixed);self.group_button.setCursor(Qt.CursorShape.PointingHandCursor);self.group_button.setIcon(self.icon('folder'));self.group_button.setIconSize(QSize(17,17));self.group_button.clicked.connect(self.open_popup);layout.addWidget(self.group_button)
+        self.files_button=QPushButton('文件 0');self.files_button.setObjectName('toolbarPill');self.files_button.setSizePolicy(QSizePolicy.Policy.Maximum,QSizePolicy.Policy.Fixed);self.files_button.setCursor(Qt.CursorShape.PointingHandCursor);self.files_button.setIcon(self.icon('paperclip'));self.files_button.setIconSize(QSize(17,17));self.files_button.clicked.connect(self.file_scope_menu);layout.addWidget(self.files_button);self.files_button.hide()
+        self.permission=FluentArrowButton('默认权限');self.permission.setProperty('pillSurface',True);self.permission.setObjectName('toolbarPill');self.permission.setStyleSheet('QPushButton#toolbarPill { background:transparent; border:0; color:#234e67; padding:2px 24px 2px 8px; }');self.permission.setSizePolicy(QSizePolicy.Policy.Maximum,QSizePolicy.Policy.Fixed);self.permission.setCursor(Qt.CursorShape.PointingHandCursor);self.permission.setIcon(self.icon('shield'));self.permission.setIconSize(QSize(17,17));self.permission.clicked.connect(self.permission_menu);layout.addWidget(self.permission)
 
     def chat_actions(self,layout):
         self.chat_button=QPushButton('查看修改 / 保存到分组');self.chat_button.setIcon(self.icon('folder'));self.chat_button.clicked.connect(lambda:self.review(self.chat_result));layout.addWidget(self.chat_button,alignment=Qt.AlignmentFlag.AlignRight);self.chat_button.hide()
@@ -106,19 +109,22 @@ class WorkspaceUI:
 
     def update(self):
         g=self.group
-        self.group_button.setText((g['name'][:15]+('…' if len(g['name'])>15 else '')+'  ⌄') if g else '选择分组  ⌄');self.group_button.setToolTip(g['root'] if g else '选择本地工作区')
+        self.group_button.setText((g['name'][:15]+('…' if len(g['name'])>15 else '')) if g else '选择分组');self.group_button.setToolTip(g['root'] if g else '选择本地工作区')
         self.files_button.setVisible(bool(g));self.files_button.setText('仅新建' if self.output_only else '文件 '+str(len(self.files)) if self.files else '文件夹 · 自主');self.files_button.setToolTip('\n'.join(self.files) if self.files else '智能体按需遍历和读取分组；点击可手动限定文件。')
-        self.permission.setText('预览修改  ⌄' if g and self.edit else '仅分析  ⌄' if g else '默认权限')
+        self.permission.setText('预览修改' if g and self.edit else '仅分析' if g else '默认权限')
 
     def open_popup(self):
         if self.owner.busy or not self.owner.logged_in:return
         if not self.store:self.warn('请连接正式 Brain 并完成账号登录后使用分组。');return
         if self.popup is not None:
             self.popup.close();self.popup=None;return
+        self.group_button.setPopupOpen(True)
         popup=GroupPopup(self);self.popup=popup;popup.destroyed.connect(lambda *_:self.popup_closed(popup));popup.show_near()
 
     def popup_closed(self,popup):
-        if self.popup is popup:self.popup=None
+        if self.popup is popup:
+            self.popup=None
+            self.group_button.setPopupOpen(False)
 
     def add_group(self,custom):
         if not self.store:return
@@ -168,7 +174,7 @@ class WorkspaceUI:
         if row.get('kind') in ('session','task'):
             self.owner.history_menu(row,self.tree.viewport().mapToGlobal(pos));return
         if row.get('kind')!='group':return
-        menu=QMenu(self.tree);act=menu.addAction('移除分组（不删除本地文件）')
+        menu=prepare_popup_menu(QMenu(self.tree));act=menu.addAction('移除分组（不删除本地文件）')
         if menu.exec(self.tree.viewport().mapToGlobal(pos))==act:
             if QMessageBox.question(self.owner,'移除分组','仅移除本机分组记录，不删除本地文件和云端任务。继续？')!=YES:return
             try:
@@ -224,7 +230,7 @@ class WorkspaceUI:
 
     def file_scope_menu(self):
         if not self.group or self.owner.busy:return
-        menu=QMenu(self.owner)
+        menu=prepare_popup_menu(QMenu(self.owner))
         auto=menu.addAction('自主分析当前文件夹（包含子目录）')
         manual=menu.addAction('手动选择具体文件')
         output=menu.addAction('仅生成新文档（不读取文件）')
@@ -239,9 +245,11 @@ class WorkspaceUI:
     def permission_menu(self):
         if not self.group:
             QMessageBox.information(self.owner,'工作区权限','先选择分组。每次任务确认访问范围后，智能体才可按需读取并发送相关内容。实际写入仍需逐文件确认。');return
-        menu=QMenu(self.owner);read=menu.addAction('仅分析（默认）');edit=menu.addAction('允许修改（暂存、逐文件审核）')
+        menu=prepare_popup_menu(QMenu(self.owner));read=menu.addAction('仅分析（默认）');edit=menu.addAction('允许修改（暂存、逐文件审核）')
         for a,b in ((read,not self.edit),(edit,self.edit)):a.setCheckable(True);a.setChecked(b)
+        self.permission.setPopupOpen(True)
         action=menu.exec(self.permission.mapToGlobal(QPoint(0,self.permission.height())))
+        self.permission.setPopupOpen(False)
         if action==read:self.edit=False
         elif action==edit:self.edit=True;self.output_only=False
         self.update()
@@ -249,7 +257,7 @@ class WorkspaceUI:
     def authorize(self,ctx,payload):
         # Local-only preview. No network request before acceptance. Show exact
         # transmitted text, including excerpts, so the user can cancel sensitive data.
-        dialog=QDialog(self.owner);dialog.setWindowTitle('本次工作区分析授权')
+        dialog=prepare_form_dialog(QDialog(self.owner));dialog.setWindowTitle('本次工作区分析授权')
         geo=self.owner.screen().availableGeometry();dialog.resize(min(860,max(400,geo.width()-100)),min(640,max(300,geo.height()-100)))
         layout=QVBoxLayout(dialog)
         heading=QLabel('分组：'+ctx.title);heading.setTextFormat(Qt.TextFormat.PlainText);heading.setObjectName('cardTitle');layout.addWidget(heading)
@@ -269,7 +277,7 @@ class WorkspaceUI:
             lines+=['','未纳入文件示例：']+cov['not_included_path_sample']
         names.setPlainText('\n'.join(lines) or '无文件（已明确选择仅生成新文档）');tabs.addTab(names,'本次读取范围')
         raw=QPlainTextEdit();raw.setReadOnly(True);raw.setPlainText(payload);tabs.addTab(raw,'预览实际发送内容');layout.addWidget(tabs,1)
-        row=QHBoxLayout();row.addStretch(1);cancel=QPushButton('返回');send=QPushButton('确认发送');send.setObjectName('primary');cancel.setDefault(True);send.setAutoDefault(False);row.addWidget(cancel);row.addWidget(send);layout.addLayout(row)
+        row=QHBoxLayout();row.addStretch(1);cancel=QPushButton('返回');set_button_role(cancel,'secondary');send=QPushButton('确认发送');set_button_role(send,'primary');cancel.setDefault(True);send.setAutoDefault(False);row.addWidget(cancel);row.addWidget(send);layout.addLayout(row)
         cancel.clicked.connect(dialog.reject);send.clicked.connect(dialog.accept)
         return dialog.exec()==QDialog.DialogCode.Accepted
 
@@ -338,14 +346,14 @@ class WorkspaceUI:
         if not group or Path(group['root'])!=ctx.root:self.warn('分组已移除或文件夹已变更，不能应用之前的修改。');return
         try:edits=parse_edits(ctx,answer)
         except BrainError as exc:self.warn(exc);edits=[]
-        dialog=QDialog(self.owner);dialog.setWindowTitle('工作区 · 审核结果');dialog.resize(870,650);layout=QVBoxLayout(dialog)
+        dialog=prepare_form_dialog(QDialog(self.owner));dialog.setWindowTitle('工作区 · 审核结果');dialog.resize(870,650);layout=QVBoxLayout(dialog)
         title=QLabel('分组：'+ctx.title+'  ·  '+('逐文件审核修改' if edits else '保存新文档'));title.setTextFormat(Qt.TextFormat.PlainText);layout.addWidget(title)
         description=QLabel('最终结果可编辑后另存。已有文件修改先备份并校验原始内容；Office/PDF 原文件不覆盖。');description.setWordWrap(True);layout.addWidget(description)
-        selector=QComboBox();selector.addItem('最终结果（可另存为新文件）',None)
+        selector=FormComboBox();selector.addItem('最终结果（可另存为新文件）',None)
         for i,e in enumerate(edits):selector.addItem('修改建议 · '+e.file.path,i)
         layout.addWidget(selector)
         preview=QPlainTextEdit();preview.setReadOnly(True);layout.addWidget(preview,1)
-        buttons=QHBoxLayout();save=QPushButton('另存为新文件');save.setObjectName('primary');apply=QPushButton('确认应用此文件');close=QPushButton('关闭');buttons.addWidget(save);buttons.addWidget(apply);buttons.addStretch(1);buttons.addWidget(close);layout.addLayout(buttons)
+        buttons=QHBoxLayout();save=QPushButton('另存为新文件');set_button_role(save,'primary');apply=QPushButton('确认应用此文件');set_button_role(apply,'secondary');close=QPushButton('关闭');set_button_role(close,'secondary');buttons.addWidget(save);buttons.addWidget(apply);buttons.addStretch(1);buttons.addWidget(close);layout.addLayout(buttons)
         # Show the raw result as text, not an executable document or HTML.
         def refresh(*_):
             index=selector.currentData();apply.setEnabled(index is not None);save.setEnabled(index is None)

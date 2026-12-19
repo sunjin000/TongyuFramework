@@ -1,13 +1,13 @@
 """Account-local data lake consent and status UI. No lake credential on Desktop."""
 from PySide6.QtWidgets import (QDialog,QVBoxLayout,QHBoxLayout,QGridLayout,QLabel,QCheckBox,QPushButton,
     QFrame,QTableWidget,QTableWidgetItem,QHeaderView,QAbstractItemView,QComboBox,QMessageBox,QLineEdit)
+from .ui.controls import FormComboBox, prepare_form_dialog, set_button_role
 
 
 def open_center(owner,data,session_id=None,task_id=None,request_id=None):
-    dlg=QDialog(owner);dlg.setWindowTitle('Tongyu · 数据湖管理中心');dlg.resize(860,720)
-    dlg.setStyleSheet('QDialog{background:#f5f9fc;color:#183a50} QLabel{color:#183a50} QCheckBox{padding:4px} QPushButton{padding:8px 16px;border:1px solid #c4dce9;border-radius:8px;background:white;color:#234f68} QPushButton:hover{background:#e5f2fa} QPushButton#lakePrimary{background:#2586b6;color:white;border:none} QPushButton:disabled{color:#9aa9b1;background:#edf1f3} QFrame#lakeCard{background:white;border:1px solid #dce8ed;border-radius:12px} QTableWidget{background:white;border:1px solid #dce8ed;gridline-color:#e5eef3} QHeaderView::section{background:#eaf3f8;color:#28485d;padding:5px;border:none}')
+    dlg=prepare_form_dialog(QDialog(owner));dlg.setWindowTitle('Tongyu · 数据湖管理中心');dlg.resize(860,720)
     layout=QVBoxLayout(dlg);layout.setContentsMargins(22,20,22,18);layout.setSpacing(12)
-    title=QLabel('数据湖管理中心');title.setStyleSheet('font-size:24px;font-weight:700;');layout.addWidget(title)
+    title=QLabel('数据湖管理中心');title.setObjectName('sectionTitle');layout.addWidget(title)
     state=QLabel(('已配置接入服务' if data.get('configured') else 'Brain 尚未配置或已暂停接入服务')+'  ·  数据源：tongyu-prod  ·  统一表：silver.tongyu_unified_v1')
     if data.get('reauthorization_required'):state.setText('数据湖地址或租户已改变，旧队列不会自动迁移，请联系管理员。')
     http_test=bool(data.get('http_test_mode'));http_live=bool(data.get('http_live_mode'));receipt_first=data.get('delivery_policy')=='receipt'
@@ -17,19 +17,19 @@ def open_center(owner,data,session_id=None,task_id=None,request_id=None):
     unified=data.get('unified',{})
     if unified:
         state.setText(state.text()+'  ·  自动发送，实际落表需核验')
-    state.setStyleSheet('color:#647f8f');state.setWordWrap(True);layout.addWidget(state)
+    state.setObjectName('muted');state.setWordWrap(True);layout.addWidget(state)
     grid=QGridLayout();layout.addLayout(grid);counts=data.get('current_counts',data.get('counts',{}))
     for i,(label,num) in enumerate([('待发送快照',counts.get('pending',0)),('已接收快照（非落表）',counts.get('accepted',0)),('当前样本已核验',counts.get('verified',0)),('异常待处理',counts.get('blocked',0))]):
-        card=QFrame();card.setObjectName('lakeCard');v=QVBoxLayout(card);v.addWidget(QLabel(label));n=QLabel(str(num));n.setStyleSheet('font-size:25px;font-weight:700;color:#2586b6');v.addWidget(n);grid.addWidget(card,0,i)
+        card=QFrame();card.setObjectName('lakeCard');v=QVBoxLayout(card);v.addWidget(QLabel(label));n=QLabel(str(num));n.setObjectName('sectionTitle');v.addWidget(n);grid.addWidget(card,0,i)
     reliable=data.get('reliability',{});gate=reliable.get('gate',{});checks=reliable.get('checks',{})
     if reliable:
         states={'waiting':'尚未核验','not_found':'暂未查到','duplicate_rows':'重复行','payload_missing':'载荷缺失','payload_mismatch':'摘要不符','query_error':'查询异常'}
         detail='待核验详情：'+('；'.join(states.get(k,k)+' '+str(n) for k,n in checks.items()) or '无')
         if gate.get('state')=='journal_error':detail+='。本地回执诊断暂不可用，不阻断上传。'
         if not http_test and not data.get('readback_enabled'):detail+='。无查询 Key，不影响自动入湖；落表查询为可选。'
-        note=QLabel(detail);note.setWordWrap(True);note.setStyleSheet('color:#8a633b');layout.addWidget(note)
+        note=QLabel(detail);note.setWordWrap(True);note.setObjectName('muted');layout.addWidget(note)
     scope=QFrame();scope.setObjectName('lakeCard');v=QVBoxLayout(scope);layout.addWidget(scope)
-    h=QLabel('自动归档与历史修复');h.setStyleSheet('font-weight:700;font-size:16px');v.addWidget(h)
+    h=QLabel('自动归档与历史修复');h.setObjectName('cardTitle');v.addWidget(h)
     desc=QLabel('所有账号自动归档对话、任务成果、步骤、模型与工具调用及实际返回的推理字段；符合条件的历史记录自动补传。无需逐项勾选。接收回执、落表核验及下游发布分别显示。');desc.setWordWrap(True);v.addWidget(desc)
     repair=unified.get('metadata_repair',{})
     if repair:
@@ -64,16 +64,16 @@ def open_center(owner,data,session_id=None,task_id=None,request_id=None):
         if unified.get('aggregation_errors'):
             msg=QLabel('汇总异常：'+ '；'.join(x['last_error']+' × '+str(x['n']) for x in unified['aggregation_errors']));msg.setWordWrap(True);layout.addWidget(msg)
     if data.get('exclusions'):
-        ex=QLabel('未归档内容记录：'+str(sum(x['n'] for x in data['exclusions']))+'（历史记录；不代表当前归档状态）');ex.setWordWrap(True);ex.setStyleSheet('color:#748896');layout.addWidget(ex)
+        ex=QLabel('未归档内容记录：'+str(sum(x['n'] for x in data['exclusions']))+'（历史记录；不代表当前归档状态）');ex.setWordWrap(True);ex.setObjectName('muted');layout.addWidget(ex)
     if data.get('errors'):
-        err=QLabel('最近异常：'+'；'.join(str(x['target'])+' / '+str(x['last_error']) for x in data['errors'][:4]));err.setStyleSheet('color:#a05f34');err.setWordWrap(True);layout.addWidget(err)
+        err=QLabel('最近异常：'+'；'.join(str(x['target'])+' / '+str(x['last_error']) for x in data['errors'][:4]));err.setObjectName('muted');err.setWordWrap(True);layout.addWidget(err)
     row=QHBoxLayout();layout.addLayout(row)
-    retry=QPushButton('重试未接收／重新核验');retry.setEnabled(not http_test);retry.clicked.connect(lambda:action('/api/lake611/retry'));row.addWidget(retry)
-    refresh=QPushButton('刷新状态');refresh.clicked.connect(lambda:action('/api/lake611/status','GET'));row.addWidget(refresh)
-    rating=QComboBox();rating.addItems(['1','2','3','4','5']);rating.setCurrentText('5');rating.setEnabled(bool(request_id));row.addWidget(rating)
-    feedback=QPushButton('评价最近回答');feedback.setEnabled(bool(request_id));feedback.clicked.connect(lambda:action('/api/feedback','POST',{'request_id':request_id,'rating':int(rating.currentText())}));row.addWidget(feedback)
+    retry=QPushButton('重试未接收／重新核验');set_button_role(retry,'secondary');retry.setEnabled(not http_test);retry.clicked.connect(lambda:action('/api/lake611/retry'));row.addWidget(retry)
+    refresh=QPushButton('刷新状态');set_button_role(refresh,'secondary');refresh.clicked.connect(lambda:action('/api/lake611/status','GET'));row.addWidget(refresh)
+    rating=FormComboBox();rating.addItems(['1','2','3','4','5']);rating.setCurrentText('5');rating.setEnabled(bool(request_id));row.addWidget(rating)
+    feedback=QPushButton('评价最近回答');set_button_role(feedback,'secondary');feedback.setEnabled(bool(request_id));feedback.clicked.connect(lambda:action('/api/feedback','POST',{'request_id':request_id,'rating':int(rating.currentText())}));row.addWidget(feedback)
     for label,event_type in [('赞','thumbs_up'),('踩','thumbs_down')]:
-        thumb=QPushButton(label);thumb.setEnabled(bool(request_id));thumb.clicked.connect(lambda checked=False,t=event_type:action('/api/feedback','POST',{'request_id':request_id,'event_type':t}));row.addWidget(thumb)
+        thumb=QPushButton(label);set_button_role(thumb,'tertiary');thumb.setEnabled(bool(request_id));thumb.clicked.connect(lambda checked=False,t=event_type:action('/api/feedback','POST',{'request_id':request_id,'event_type':t}));row.addWidget(thumb)
     row.addStretch(1)
-    close=QPushButton('关闭');close.clicked.connect(dlg.reject);row.addWidget(close)
+    close=QPushButton('关闭');set_button_role(close,'secondary');close.clicked.connect(dlg.reject);row.addWidget(close)
     dlg.exec();return result[0] if result else None

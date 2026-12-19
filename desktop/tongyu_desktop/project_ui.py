@@ -5,7 +5,8 @@ import difflib
 from pathlib import Path
 from PySide6.QtCore import Qt,QTimer
 from PySide6.QtWidgets import (QLineEdit,QDialog,QVBoxLayout,QHBoxLayout,QLabel,QPlainTextEdit,
-    QListWidget,QPushButton,QMessageBox,QComboBox,QScrollArea,QWidget,QGridLayout,QFrame,QInputDialog)
+    QListWidget,QPushButton,QMessageBox,QComboBox,QScrollArea,QWidget,QGridLayout,QFrame,QInputDialog,QSizePolicy)
+from .ui.controls import FormComboBox, prepare_form_dialog, set_button_role
 from .api import BrainError
 from .project_client import ClientRun
 from .project_tools import ProjectTools
@@ -35,8 +36,8 @@ class ProjectUI:
         self.gate=None;self.approval_dialog=None;self.approval_request=None
         self.approval_timer=QTimer(owner);self.approval_timer.setInterval(180);self.approval_timer.timeout.connect(self.poll_approval);self.approval_timer.start()
     def footer(self,layout):
-        self.joint_button609=QPushButton('本地+联网');self.joint_button609.setObjectName('chip');self.joint_button609.setCheckable(True)
-        self.joint_button609.setToolTip('开启联网研究；文件按需添加，不要求选择目录。')
+        self.joint_button609=QPushButton('联网研究');self.joint_button609.setObjectName('researchToggle609');self.joint_button609.setSizePolicy(QSizePolicy.Policy.Maximum,QSizePolicy.Policy.Fixed);self.joint_button609.setCursor(Qt.CursorShape.PointingHandCursor);self.joint_button609.setCheckable(True)
+        self.joint_button609.setToolTip('开启联网研究；本地文件按需添加，不要求选择目录。')
         self.joint_button609.clicked.connect(self.toggle_joint609);layout.addWidget(self.joint_button609)
 
     def joint_requested609(self):return bool(self.joint_button609 and self.joint_button609.isChecked())
@@ -46,7 +47,7 @@ class ProjectUI:
     def toggle_joint609(self,checked=False):
         if checked:self.enable_joint609()
     def enable_joint609(self):
-        self.set_joint609(True);self.owner.statusBar().showMessage('已开启本地+联网研究；可直接对话，也可按需添加文件。')
+        self.set_joint609(True);self.owner.statusBar().showMessage('已开启联网研究；可直接对话，也可按需添加本地文件。')
 
     def composer_chip(self,layout):
         self.chip_box,self.chip_label,_=self.owner.make_context_chip(self.clear_connector,'移除本次飞书连接器')
@@ -62,7 +63,7 @@ class ProjectUI:
 
     def actions(self,layout):
         self.label=QLabel('');self.label.setWordWrap(True);self.label.hide();layout.addWidget(self.label)
-        self.review_button=QPushButton('审核并应用工作区修改');self.review_button.setObjectName('primary');self.review_button.clicked.connect(self.review);self.review_button.hide();layout.addWidget(self.review_button)
+        self.review_button=QPushButton('审核并应用工作区修改');set_button_role(self.review_button,'primary');self.review_button.clicked.connect(self.review);self.review_button.hide();layout.addWidget(self.review_button)
     def reset(self):
         self.close_gate();self.clear_joint609()
         self.run=None;self.completed.clear();self.progress.clear();self.feishu=None;self.pending_identity=None
@@ -178,10 +179,10 @@ class ProjectUI:
         if req is None:return
         w=self.owner
         if not w.logged_in or not self.active():req.resolve(False);return
-        d=QDialog(w);d.setWindowTitle('飞书操作确认 · '+req.title);d.setModal(False);d.resize(620,460)
+        d=prepare_form_dialog(QDialog(w));d.setWindowTitle('飞书操作确认 · '+req.title);d.resize(620,460)
         layout=QVBoxLayout(d);label=QLabel('请核对目标与完整参数。仅批准这一次操作；45 秒内未确认即拒绝。已提交的飞书操作无法由 Tongyu 自动撤回。');label.setWordWrap(True);layout.addWidget(label)
         text=QPlainTextEdit();text.setReadOnly(True);text.setPlainText(req.detail);layout.addWidget(text,1)
-        r=QHBoxLayout();r.addStretch();deny=QPushButton('拒绝');yes=QPushButton('确认执行这一次');yes.setObjectName('primary');r.addWidget(deny);r.addWidget(yes);layout.addLayout(r)
+        r=QHBoxLayout();r.addStretch();deny=QPushButton('拒绝');set_button_role(deny,'danger');yes=QPushButton('确认执行这一次');set_button_role(yes,'primary');r.addWidget(deny);r.addWidget(yes);layout.addLayout(r)
         self.approval_dialog=d;self.approval_request=req
         deny.clicked.connect(d.reject);yes.clicked.connect(d.accept)
         def finished(code):
@@ -190,7 +191,7 @@ class ProjectUI:
         d.finished.connect(finished);d.show();d.raise_();d.activateWindow()
 
     def open_details(self):
-        w=self.owner;d=QDialog(w);d.setWindowTitle('飞书 CLI · 能力与授权');g=w.screen().availableGeometry();d.resize(min(1040,g.width()-80),min(740,g.height()-80));layout=QVBoxLayout(d)
+        w=self.owner;d=prepare_form_dialog(QDialog(w));d.setWindowTitle('飞书 CLI · 能力与授权');g=w.screen().availableGeometry();d.resize(min(1040,g.width()-80),min(740,g.height()-80));layout=QVBoxLayout(d)
         title=QLabel('飞书 CLI');title.setObjectName('sectionTitle');layout.addWidget(title)
         status=QLabel(('已连接 · '+str(self.bound_feishu.get('name',''))+' · 当前授权 '+str(len(self.bound_feishu.get('scopes',[])))+' 项 scope') if self.bound_feishu else '未连接 · 请先连接官方 CLI');status.setTextFormat(Qt.TextFormat.PlainText);layout.addWidget(status)
         note=QLabel('能力列表为 Tongyu 已接入的操作，不代表全部权限已获批。扩展授权按业务域申请；写入仍需逐次确认。文件传输还需绑定工作区。');note.setWordWrap(True);layout.addWidget(note)
@@ -202,7 +203,7 @@ class ProjectUI:
             card=QFrame();card.setObjectName('marketCard');card.setFixedHeight(84);v=QVBoxLayout(card);v.setContentsMargins(12,8,12,8);a=QLabel(name);a.setObjectName('cardTitle');v.addWidget(a);b=QLabel(cmd+' · '+('逐次确认' if write else '按授权读取'));b.setObjectName('muted');b.setWordWrap(True);v.addWidget(b);grid.addWidget(card,i//3,i%3)
         r=QHBoxLayout();r.addStretch();
         for label,fn in [('核验连接',lambda:self.connect_feishu(False,force=True)),('扩展授权',lambda:self.connect_feishu(False,expand=True)),('添加至任务',lambda:self.connect_feishu(True))]:
-            b=QPushButton(label);b.clicked.connect(lambda checked=False,f=fn:(d.accept(),f()));r.addWidget(b)
+            b=QPushButton(label);set_button_role(b,'secondary');b.clicked.connect(lambda checked=False,f=fn:(d.accept(),f()));r.addWidget(b)
         layout.addLayout(r);d.exec()
 
     def desired(self):
@@ -266,10 +267,10 @@ class ProjectUI:
         try:
             if not group or safe_root(group['root'])!=tools.root:raise BrainError('工作区已变化，不能应用。')
         except (BrainError,OSError) as exc:QMessageBox.warning(w,'审核',str(exc));return
-        d=QDialog(w);d.setWindowTitle('工作区 · 多轮修改审核');geo=w.screen().availableGeometry();d.resize(min(900,geo.width()-80),min(650,geo.height()-80));layout=QVBoxLayout(d)
+        d=prepare_form_dialog(QDialog(w));d.setWindowTitle('工作区 · 多轮修改审核');geo=w.screen().availableGeometry();d.resize(min(900,geo.width()-80),min(650,geo.height()-80));layout=QVBoxLayout(d)
         title=QLabel('所有修改及文件操作均已暂存，尚未执行。逐项确认；删除、移动及 Office 覆盖前会备份，空目录删除不递归。关闭客户端会丢失未应用的暂存。');title.setWordWrap(True);layout.addWidget(title)
-        combo=QComboBox();layout.addWidget(combo);preview=QPlainTextEdit();preview.setReadOnly(True);layout.addWidget(preview,1)
-        row=QHBoxLayout();apply=QPushButton('确认应用此文件');apply.setObjectName('primary');close=QPushButton('关闭');row.addWidget(apply);row.addStretch();row.addWidget(close);layout.addLayout(row)
+        combo=FormComboBox();layout.addWidget(combo);preview=QPlainTextEdit();preview.setReadOnly(True);layout.addWidget(preview,1)
+        row=QHBoxLayout();apply=QPushButton('确认应用此文件');set_button_role(apply,'primary');close=QPushButton('关闭');set_button_role(close,'secondary');row.addWidget(apply);row.addStretch();row.addWidget(close);layout.addLayout(row)
         def refresh(*_):
             key=combo.currentData()
             if key in tools.operations:

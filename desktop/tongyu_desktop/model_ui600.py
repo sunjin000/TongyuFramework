@@ -1,17 +1,18 @@
 """Native model configuration editor. Keys are write-only account credentials."""
 import copy,re,json
 from PySide6.QtWidgets import (QDialog,QVBoxLayout,QHBoxLayout,QFormLayout,QLabel,QLineEdit,QComboBox,QCheckBox,QPushButton,QPlainTextEdit,QDialogButtonBox,QMessageBox)
+from .ui.controls import CONTROL_HEIGHT, FramePopupComboBox, FormLineEdit, FormTextArea, prepare_form_dialog, set_button_role
 
 def edit_config(owner,data):
     cfg=copy.deepcopy(data['config']); providers=cfg.setdefault('providers',{});cfg.setdefault('default','qwen');cfg.setdefault('expert_bindings',{});cfg.setdefault('fallback',{})
-    dlg=QDialog(owner);dlg.setWindowTitle('配置自定义模型');dlg.resize(680,550)
+    dlg=prepare_form_dialog(QDialog(owner));dlg.setWindowTitle('配置自定义模型');dlg.resize(680,550)
     layout=QVBoxLayout(dlg);msg=QLabel('个人模型配置 · 保存后同步到云端并立即生效。API Key 留空保留原密钥（地址或协议改变时除外）。自定义地址须为 Brain 可访问的公网 HTTPS 443 端口。');msg.setWordWrap(True);layout.addWidget(msg)
-    form=QFormLayout();layout.addLayout(form);existing=QComboBox();form.addRow('已配置模型',existing)
-    ident=QLineEdit();protocol=QComboBox();protocol.addItems(['openai','anthropic','gemini']);url=QLineEdit();model=QLineEdit();key=QLineEdit();key.setEchoMode(QLineEdit.EchoMode.Password);key.setPlaceholderText('输入实际 API Key（可选）');local=QCheckBox('清除已保存的 API Key');default=QComboBox()
+    form=QFormLayout();layout.addLayout(form);existing=FramePopupComboBox();form.addRow('已配置模型',existing)
+    ident=FormLineEdit();protocol=FramePopupComboBox();protocol.addItems(['openai','anthropic','gemini']);url=FormLineEdit();model=FormLineEdit();key=FormLineEdit();key.setEchoMode(QLineEdit.EchoMode.Password);key.setPlaceholderText('输入实际 API Key（可选）');local=QCheckBox('清除已保存的 API Key');default=FramePopupComboBox()
     for name,w in [('配置 ID',ident),('接口协议',protocol),('Base URL',url),('Model ID',model),('API Key',key),('密钥管理',local),('默认模型',default)]:form.addRow(name,w)
     url.setPlaceholderText('https://api.example.com/v1');model.setPlaceholderText('服务端模型名称')
-    bindings=QPlainTextEdit();bindings.setMaximumHeight(75);bindings.setPlainText(json.dumps(cfg['expert_bindings'],ensure_ascii=False,indent=2));form.addRow('专家绑定（JSON）',bindings)
-    fallback=QPlainTextEdit();fallback.setMaximumHeight(75);fallback.setPlainText(json.dumps(cfg['fallback'],ensure_ascii=False,indent=2));form.addRow('故障切换（JSON）',fallback)
+    bindings=FormTextArea();bindings.setMaximumHeight(75);bindings.setPlainText(json.dumps(cfg['expert_bindings'],ensure_ascii=False,indent=2));form.addRow('专家绑定（JSON）',bindings)
+    fallback=FormTextArea();fallback.setMaximumHeight(75);fallback.setPlainText(json.dumps(cfg['fallback'],ensure_ascii=False,indent=2));form.addRow('故障切换（JSON）',fallback)
     row=QHBoxLayout();layout.addLayout(row)
     def refresh(selection=''):
         existing.blockSignals(True);existing.clear();existing.addItem('＋ 新增模型','');default.clear();
@@ -37,9 +38,9 @@ def edit_config(owner,data):
         if cfg['default']==name:cfg['default']='qwen'
         refresh()
     for title,fn in [('添加 / 更新模型',upsert),('删除选中模型',remove)]:
-        b=QPushButton(title);b.clicked.connect(fn);row.addWidget(b)
+        b=QPushButton(title);set_button_role(b,'secondary');b.setProperty('tongyuControl', True);b.clicked.connect(fn);row.addWidget(b)
     existing.currentIndexChanged.connect(fill);refresh()
-    buttons=QDialogButtonBox(QDialogButtonBox.StandardButton.Save|QDialogButtonBox.StandardButton.Cancel);layout.addWidget(buttons);buttons.rejected.connect(dlg.reject);result=[]
+    buttons=QDialogButtonBox(QDialogButtonBox.StandardButton.Save|QDialogButtonBox.StandardButton.Cancel);save_button=buttons.button(QDialogButtonBox.StandardButton.Save);cancel_button=buttons.button(QDialogButtonBox.StandardButton.Cancel);save_button.setText('保存');cancel_button.setText('取消');set_button_role(save_button,'primary');set_button_role(cancel_button,'secondary');layout.addWidget(buttons);buttons.rejected.connect(dlg.reject);result=[]
     def save():
         # Apply edits to the currently open form, including a filled new model.
         if ident.text().strip() and not upsert():return
