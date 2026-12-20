@@ -43,7 +43,8 @@ def display_turns(messages):
         reasons = {'length': '达到模型原生输出上限', 'interrupted': '生成连接中断', 'cancelled': '生成已中止'}
         if reason in reasons:
             text += '\n\n> ' + reasons[reason] + ' · 已保留部分回答，可继续生成。'
-        turns.append((role, text))
+        completion_text = msg.get('completion_text') if role == 'assistant' else None
+        turns.append((role, text, completion_text) if completion_text else (role, text))
     return tuple(turns)
 
 

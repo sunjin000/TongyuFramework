@@ -8,10 +8,12 @@ from concurrent.futures import ThreadPoolExecutor
 import hashlib
 import time
 import weakref
+from pathlib import Path
 
-from PySide6.QtCore import QByteArray, QRectF, QTimer, QUrl, Qt, Signal, Slot
+from PySide6.QtCore import QByteArray, QPointF, QRectF, QTimer, QUrl, Qt, Signal, Slot
 from PySide6.QtGui import (QColor, QFont, QFontMetricsF, QImage, QPainter, QTextBlockFormat,
-                           QTextCharFormat, QTextCursor, QTextDocument, QTextDocumentFragment, QTextFormat, QTextImageFormat)
+                           QTextCharFormat, QTextCursor, QTextDocument, QTextDocumentFragment, QTextFormat, QTextImageFormat,
+                           QTextTableCellFormat, QTextTableFormat, QTextLength)
 from PySide6.QtSvg import QSvgRenderer
 from PySide6.QtWidgets import QTextBrowser
 
@@ -49,12 +51,14 @@ class MarkdownView(QTextBrowser):
         self._retry_at=0.0
         self._worker_error=''
         self._presentation_fallback=False
+        self._logo_name='tongyu-chat-logo'
+        self._logo_image=QImage(str(Path(__file__).resolve().parent / 'ui' / 'assets' / 'tongyu-cat.png'))
         self._math_results.connect(self._math_ready,Qt.ConnectionType.QueuedConnection)
         self._resize_math=QTimer(self)
         self._resize_math.setSingleShot(True)
         self._resize_math.setInterval(150)
         self._resize_math.timeout.connect(self._redraw)
-        self.document().setDefaultStyleSheet('p { margin: 6px 0; } table { border: 1px solid #d5e5ec; } td, th { padding: 6px; } pre { background: #eef4f8; padding: 8px; }')
+        self.document().setDefaultStyleSheet('p { margin: 6px 0; } pre { background: #eef4f8; padding: 8px; }')
 
     def loadResource(self, resource_type, name):
         # Generated formula resources are registered in the document itself.
@@ -90,6 +94,7 @@ class MarkdownView(QTextBrowser):
     def _load_markdown(self, doc):
         features = QTextDocument.MarkdownFeature.MarkdownNoHTML | QTextDocument.MarkdownFeature.MarkdownDialectGitHub
         if isinstance(self._source, str):
+            doc.setDefaultStyleSheet('p { margin: 6px 0; } table { border: 1px solid #d5e5ec; } td, th { padding: 6px; } pre { background: #eef4f8; padding: 8px; }')
             self._presentation_fallback=False
             markdown, self._math_items = prepare_markdown(safe_markdown(self._source))
             doc.setMarkdown(markdown, features)
@@ -107,7 +112,7 @@ class MarkdownView(QTextBrowser):
             # the conversation and math working rather than crash the window.
             # This fallback is display-only and does not expose message text.
             self._presentation_fallback=True
-            source='\n\n---\n\n'.join(('### 你' if role=='user' else '### Tongyu')+'\n\n'+text for role,text in self._source)
+            source='\n\n---\n\n'.join(turn[1] if turn[0]=='user' else '### Tongyu\n\n'+turn[1] for turn in self._source)
             markdown,self._math_items=prepare_markdown(safe_markdown(source))
             doc.setMarkdown(markdown,features)
 
@@ -128,14 +133,18 @@ class MarkdownView(QTextBrowser):
 
     def _load_chat(self, doc, features):
         doc.clear()
+        doc.setDefaultStyleSheet('p { margin: 0; } pre { background: #eef4f8; padding: 8px; }')
         font = QFont(self.font())
         font.setPointSizeF(BODY_PT)
         doc.setDefaultFont(font)
         doc.setDocumentMargin(8)
         self._math_items = []
         cursor = QTextCursor(doc)
-        decorate=rich_block_style(sum(len(t) for _,t in self._source),len(self._source))
-        for i, (role, text) in enumerate(self._source):
+        decorate=rich_block_style(sum(len(turn[1]) for turn in self._source),len(self._source))
+        doc.addResource(QTextDocument.ResourceType.ImageResource,QUrl(self._logo_name),self._logo_image)
+        for i, turn in enumerate(self._source):
+            role, text = turn[:2]
+            completion_text = turn[2] if len(turn) > 2 else None
             is_user = role == 'user'
             if i:
                 cursor.movePosition(QTextCursor.MoveOperation.End)
@@ -149,14 +158,26 @@ class MarkdownView(QTextBrowser):
             label_char.setFontPointSize(10)
             label_char.setForeground(QColor('#718795' if is_user else '#476577'))
             label_char.setFontWeight(QFont.Weight.DemiBold.value)
-            cursor.insertText('你' if is_user else 'Tongyu', label_char)
+            if not is_user:
+                logo=QTextImageFormat(); logo.setName(self._logo_name); logo.setWidth(18); logo.setHeight(18)
+                cursor.insertImage(logo)
+                cursor.insertText(' Tongyu', label_char)
             cursor.insertBlock(QTextBlockFormat(), QTextCharFormat())
+            if is_user:
+                # Keep the bubble at its content width. A fixed 85% table
+                # makes short messages look as if their right padding is huge.
+                # Qt's variable table width still wraps long messages to the
+                # document width.
+                bubble=QTextTableFormat(); bubble.setBorder(0); bubble.setBorderStyle(QTextTableFormat.BorderStyle.BorderStyle_None); bubble.setCellPadding(0); bubble.setCellSpacing(0); bubble.setAlignment(Qt.AlignmentFlag.AlignRight)
+                bubble_table=cursor.insertTable(1,1,bubble)
+                bubble_cell=bubble_table.cellAt(0,0)
+                bubble_format=QTextTableCellFormat(); bubble_format.setBorder(0); bubble_format.setProperty(QTextFormat.UserProperty,'userBubble'); bubble_format.setPadding(0); bubble_format.setBackground(QColor(Qt.GlobalColor.transparent)); bubble_cell.setFormat(bubble_format)
+                cursor=bubble_cell.firstCursorPosition()
             first = cursor.position()
             markdown, items = prepare_markdown(safe_markdown(text))
             self._math_items.extend(items)
             if markdown:
                 cursor.insertFragment(QTextDocumentFragment.fromMarkdown(markdown, features))
-            if not decorate:continue
             end = cursor.position()
             block = doc.findBlock(first)
             while block.isValid() and block.position() <= end:
@@ -175,10 +196,15 @@ class MarkdownView(QTextBrowser):
                     fmt.setBackground(QColor('#f1f6f9'))
                 else:
                     fmt.setTopMargin(2); fmt.setBottomMargin(7 if not table else 3)
-                if is_user and not table and not code:
-                    fmt.setLeftMargin(fmt.leftMargin() + min(120.0, max(0.0, self.viewport().width()*0.15)))
-                    fmt.setRightMargin(fmt.rightMargin() + 5.0)
-                    fmt.setBackground(QColor('#edf5fa'))
+                in_user_bubble = bool(table and table.cellAt(0, 0).format().property(QTextFormat.UserProperty) == 'userBubble')
+                if is_user and in_user_bubble and not code:
+                    # Qt's table-cell padding changes the available row width
+                    # but does not reliably offset the first block on every
+                    # supported build. Use the block margins as the actual
+                    # content inset so the top is 10px and the other three
+                    # sides remain 6px.
+                    fmt.setTopMargin(10); fmt.setBottomMargin(6)
+                    fmt.setLeftMargin(6); fmt.setRightMargin(6)
                 bc.setBlockFormat(fmt)
                 # Merge only size, leaving bold, emphasis, code family and
                 # hyperlinks unchanged. Math images are inserted afterward.
@@ -189,6 +215,25 @@ class MarkdownView(QTextBrowser):
                     cf.setFontPointSize((10.5 if code else BODY_PT) if is_user or not heading else {1:17.0,2:14.5,3:12.5}.get(heading,12.0))
                     bc.mergeCharFormat(cf)
                 block = block.next()
+            if not is_user:
+                if completion_text:
+                    cursor.insertBlock(QTextBlockFormat(), QTextCharFormat())
+                    meta=QTextBlockFormat(); meta.setTopMargin(1); meta.setBottomMargin(5); meta.setLeftMargin(0); meta.setAlignment(Qt.AlignmentFlag.AlignLeft)
+                    cursor.setBlockFormat(meta)
+                    meta_char=QTextCharFormat(); meta_char.setFontPointSize(9); meta_char.setForeground(QColor('#93a1a8'))
+                    cursor.insertText(completion_text,meta_char)
+                if i < len(self._source)-1:
+                    separator=QTextTableFormat(); separator.setBorder(0); separator.setBorderStyle(QTextTableFormat.BorderStyle.BorderStyle_None); separator.setCellPadding(0); separator.setCellSpacing(0); separator.setWidth(QTextLength(QTextLength.Type.PercentageLength,100))
+                    line=cursor.insertTable(1,1,separator); cell=line.cellAt(0,0); cell_format=QTextTableCellFormat(); cell_format.setBorder(0); cell_format.setProperty(QTextFormat.UserProperty,'chatSeparator'); cell_format.setBackground(QColor('#e3eaee')); cell_format.setPadding(0); cell_format.setBottomPadding(1); cell.setFormat(cell_format)
+                cursor=QTextCursor(doc); cursor.movePosition(QTextCursor.MoveOperation.End)
+        for table in self._chat_tables():
+            marker=table.cellAt(0,0).format().property(QTextFormat.UserProperty)
+            if marker in ('userBubble','chatSeparator'):
+                continue
+            table_format=table.format(); table_format.setBorder(1); table.setFormat(table_format)
+            for row in range(table.rows()):
+                for column in range(table.columns()):
+                    cell=table.cellAt(row,column); cell_format=QTextTableCellFormat(); cell_format.setPadding(6); cell.setFormat(cell_format)
         # Bound the number of formulas sent to the local renderer, retaining
         # literal source for earlier ones. Do not affect persisted Markdown.
         if len(self._math_items) > MAX_FORMULAS:
@@ -208,6 +253,55 @@ class MarkdownView(QTextBrowser):
         self._resize_math.stop()
         self.setToolTip('')
         super().clear()
+
+    def _chat_tables(self):
+        frames=[self.document().rootFrame()]
+        while frames:
+            frame=frames.pop()
+            for child in frame.childFrames():
+                frames.append(child)
+                if hasattr(child,'cellAt'):
+                    yield child
+
+    def _user_bubble_rect(self, table):
+        """Return a visual bubble rect around text, including explicit insets."""
+        cell = table.cellAt(0, 0)
+        first = cell.firstCursorPosition().block()
+        last = cell.lastCursorPosition().block()
+        layout = self.document().documentLayout()
+        content = QRectF()
+        block = first
+        while block.isValid():
+            block_rect = layout.blockBoundingRect(block)
+            text_layout = block.layout()
+            for index in range(text_layout.lineCount()):
+                line = text_layout.lineAt(index)
+                line_rect = QRectF(block_rect.x() + line.x(), block_rect.y() + line.y(), line.width(), line.height())
+                content = line_rect if content.isNull() else content.united(line_rect)
+            if block == last:
+                break
+            block = block.next()
+        if content.isNull():
+            content = layout.frameBoundingRect(table)
+        return content.adjusted(-6, -10, 6, 6)
+
+    def paintEvent(self, event):
+        painter=QPainter(self.viewport())
+        painter.setRenderHint(QPainter.RenderHint.Antialiasing, True)
+        # QTextEdit does not expose contentOffset() on all supported PySide6
+        # builds.  The document coordinates are translated into the viewport
+        # by the two scroll-bar values, so calculate the same offset directly.
+        offset=QPointF(-self.horizontalScrollBar().value(), -self.verticalScrollBar().value())
+        for table in self._chat_tables():
+            cell=table.cellAt(0,0)
+            if cell.format().property(QTextFormat.UserProperty) != 'userBubble':
+                continue
+            rect=self._user_bubble_rect(table).translated(offset)
+            painter.setPen(Qt.PenStyle.NoPen)
+            painter.setBrush(QColor('#edf5fa'))
+            painter.drawRoundedRect(rect,6,6)
+        painter.end()
+        super().paintEvent(event)
 
     def resizeEvent(self, event):
         super().resizeEvent(event)
@@ -300,11 +394,25 @@ class MarkdownView(QTextBrowser):
             elif self._presentation_fallback:self.setToolTip('当前 Qt 版本暂不支持新版消息格式，已使用兼容排版。')
             else:self.setToolTip('')
             if layout_enabled:layout_enabled(True)
+            self._cap_user_bubbles()
             scroll.setValue(scroll.maximum() if self._follow and bottom else min(old,scroll.maximum()))
         finally:
             if layout_enabled:layout_enabled(True)
             self.setUpdatesEnabled(True);self._drawing=False
         self._queue_math()
+
+    def _cap_user_bubbles(self):
+        """Cap only oversized content-sized bubbles after layout is active."""
+        doc = self.document()
+        max_width = max(1.0, doc.textWidth() * 0.85)
+        for table in self._chat_tables():
+            if table.cellAt(0, 0).format().property(QTextFormat.UserProperty) != 'userBubble':
+                continue
+            if doc.documentLayout().frameBoundingRect(table).width() <= max_width:
+                continue
+            table_format = table.format()
+            table_format.setWidth(QTextLength(QTextLength.Type.PercentageLength, 85))
+            table.setFormat(table_format)
 
     def _queue_math(self):
         if self._streaming682 or self._inflight or time.monotonic()<self._retry_at:return

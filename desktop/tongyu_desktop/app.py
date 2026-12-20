@@ -61,6 +61,7 @@ from .ui.controls import (
     TrailingIconButton,
     NoteListRow,
     SearchLineEdit,
+    repolish_semantic_buttons,
 )
 
 
@@ -96,8 +97,9 @@ class ExpertSortPopup(QFrame):
         self.combo = combo
         self.setObjectName('expertSortPopup')
         self.setAttribute(Qt.WidgetAttribute.WA_StyledBackground, True)
+        self.setAttribute(Qt.WidgetAttribute.WA_TranslucentBackground, True)
         self.setStyleSheet(
-            'QFrame#expertSortPopup { background:#ffffff; border:1px solid #bfd5e1; '
+            'QFrame#expertSortPopupSurface { background:#ffffff; border:1px solid #bfd5e1; '
             'border-radius:8px; }'
             'QListView#expertSortPopupList { background:transparent; border:0; '
             'color:#17394b; padding:4px 6px; outline:0; font-size:13px; }'
@@ -108,7 +110,10 @@ class ExpertSortPopup(QFrame):
             'QListView#expertSortPopupList::item:focus { background:#dff0f8; '
             'color:#17394b; border:0; outline:0; border-radius:4px; }'
         )
-        self.list = QListView(self)
+        self.surface = QFrame(self)
+        self.surface.setObjectName('expertSortPopupSurface')
+        self.surface.setAttribute(Qt.WidgetAttribute.WA_StyledBackground, True)
+        self.list = QListView(self.surface)
         self.list.setObjectName('expertSortPopupList')
         self.list.setFrameShape(QFrame.Shape.NoFrame)
         self.list.setModel(combo.model())
@@ -116,8 +121,12 @@ class ExpertSortPopup(QFrame):
         self.list.clicked.connect(self._select)
         self.list.activated.connect(self._select)
         self.list.installEventFilter(self)
-        layout = QVBoxLayout(self)
-        layout.setContentsMargins(1, 1, 1, 1)
+        outer = QVBoxLayout(self)
+        outer.setContentsMargins(0, 0, 0, 0)
+        outer.setSpacing(0)
+        outer.addWidget(self.surface)
+        layout = QVBoxLayout(self.surface)
+        layout.setContentsMargins(0, 0, 0, 0)
         layout.setSpacing(0)
         layout.addWidget(self.list)
 
@@ -288,7 +297,7 @@ QWidget#loginPage { background:#ffffff; }
 QWidget#loginPanel { background:#ffffff; }
 QLabel#loginBrand { font-size:30px; font-weight:700; color:#123f5b; }
 QLabel#loginSubtitle { color:#6f8da0; font-size:14px; }
-QLineEdit#loginField, QLineEdit#passwordField { min-height:34px; max-height:34px; padding:2px 10px; background:#ffffff; }
+QLineEdit#loginField, QLineEdit#passwordField { padding:2px 10px; background:#ffffff; }
 QLineEdit#passwordField { padding-right:36px; }
 QPushButton#loginTextLink { background:transparent; border:0; color:#168bc8; padding:0; font-weight:400; }
 QPushButton#loginTextLink:hover { background:transparent; color:#087ab7; text-decoration:underline; }
@@ -310,6 +319,7 @@ QListWidget#navigation, QListWidget#recent, QListWidget#cardList { border:0; bac
 QListWidget#navigation::item { padding:0 9px; border-radius:6px; }
 QListWidget#navigation::item:selected { background:#b7e1f8; color:#15384a; }
 QListWidget#navigation::item:hover, QListWidget#recent::item:hover { background:#cee7f7; }
+QLabel#sideSection { color:#567788; font-size:13px; font-weight:600; }
 QListWidget#recent::item { padding:5px 9px; border-radius:5px; }
 QListWidget#recent::item:selected { background:#c0e2f5; }
 QFrame#profileFooter { border-top:1px solid #c4dce9; background:transparent; }
@@ -356,17 +366,17 @@ QFrame#marketCard:hover { border:1px solid #a9d2e8; }
 QFrame#privateExpertCard { background:#ffffff; border:1px solid #dce9f2; border-radius:13px; }
 QFrame#privateExpertCard:hover { border-color:#a9d2e8; }
 QFrame#privateExpertCard[selected="true"] { background:#eef8fc; border:2px solid #4ba3d1; }
-QPushButton[headerRole="search"] { height:34px; min-height:0; padding:0 10px; background:#ffffff; border:1px solid #d5e5ec; border-radius:8px; color:#17394b; }
+QPushButton[headerRole="search"] { height:32px; min-height:0; padding:0 10px; background:#ffffff; border:1px solid #d5e5ec; border-radius:8px; color:#17394b; }
 QPushButton[headerRole="secondary"], QPushButton[headerRole="primary"], QPushButton[headerRole="icon"] { min-height:0; border-radius:8px; font-size:14px; font-weight:400; }
-QPushButton[headerRole="secondary"] { height:34px; padding:0 12px; background:#ffffff; border:1px solid #d5e5ec; color:#17394b; }
+QPushButton[headerRole="secondary"] { height:32px; padding:0 12px; background:#ffffff; border:1px solid #d5e5ec; color:#17394b; }
 QPushButton[headerRole="secondary"]:hover { background:#edf7fc; }
 QPushButton[headerRole="secondary"]:focus { border-color:#7db9dc; }
 QPushButton[headerRole="secondary"]:disabled { background:#edf2f5; color:#93a5af; }
-QPushButton[headerRole="primary"] { height:34px; padding:0 12px; background:#1681b5; border:1px solid #0f709d; color:#ffffff; }
+QPushButton[headerRole="primary"] { height:32px; padding:0 12px; background:#1681b5; border:1px solid #0f709d; color:#ffffff; }
 QPushButton[headerRole="primary"]:hover { background:#0f78a9; border-color:#0b638e; }
 QPushButton[headerRole="primary"]:pressed { background:#0a5d87; border-color:#084e73; }
 QPushButton[headerRole="primary"]:disabled { background:#c6dce6; border-color:#b4d0dc; color:#7894a1; }
-QPushButton[headerRole="icon"] { width:34px; min-width:34px; max-width:34px; height:34px; max-height:34px; padding:0; background:#ffffff; border:1px solid #d5e5ec; color:#17394b; }
+QPushButton[headerRole="icon"] { width:32px; min-width:32px; max-width:32px; height:32px; min-height:32px; max-height:32px; padding:0; background:#ffffff; border:1px solid #d5e5ec; color:#17394b; }
 QPushButton[headerRole="icon"]:hover { background:#edf7fc; border-color:#b9d9e8; }
 QPushButton[headerRole="icon"]:disabled { background:#edf2f5; color:#93a5af; }
 QDialog#privateExpertDialog { background:#ffffff; }
@@ -411,7 +421,7 @@ QFrame#scheduleToolbar, QFrame#libraryToolbar { background:#ffffff; border:1px s
 QFrame#scheduleEditor { background:#ffffff; border:1px solid #cfe2ed; border-radius:14px; }
 QDialog { background:#ffffff; }
 QMessageBox { background:#ffffff; }
-QMessageBox QPushButton { min-height:0; height:34px; padding:0 12px; background:#ffffff; border:1px solid #d5e5ec; border-radius:8px; color:#17394b; font-size:14px; font-weight:400; }
+QMessageBox QPushButton { min-height:0; height:32px; padding:0 12px; background:#ffffff; border:1px solid #d5e5ec; border-radius:8px; color:#17394b; font-size:14px; font-weight:400; }
 QMessageBox QPushButton:hover { background:#edf7fc; }
 QMessageBox QPushButton:focus { border:1px solid #7db9dc; }
 QDialog#scheduleDialog { background:#ffffff; }
@@ -419,11 +429,13 @@ QFrame#scheduleDialogSurface { background:#ffffff; border:1px solid #d7e7ef; bor
 QFrame#scheduleDialogToolbar { background:#f4fafd; border:0; border-top-left-radius:14px; border-top-right-radius:14px; }
 QLabel#scheduleDialogTitle { color:#17394b; font-size:16px; font-weight:700; }
 QFrame#scheduleDialogContent { background:#ffffff; border-bottom-left-radius:14px; border-bottom-right-radius:14px; }
-QFrame#scheduleDialogContent QLineEdit, QFrame#scheduleDialogContent QPlainTextEdit, QFrame#scheduleDialogContent QComboBox, QFrame#scheduleDialogContent QSpinBox { background:#ffffff; border:1px solid #b9d8e8; border-radius:8px; padding:6px 10px; }
+QFrame#scheduleDialogContent QLineEdit, QFrame#scheduleDialogContent QComboBox, QFrame#scheduleDialogContent QSpinBox { height:20px; min-height:20px; max-height:20px; background:#ffffff; border:1px solid #b9d8e8; border-radius:8px; padding:6px 10px; }
+QFrame#scheduleDialogContent QPlainTextEdit { background:#ffffff; border:1px solid #b9d8e8; border-radius:8px; padding:6px 10px; }
 QFrame#scheduleDialogContent QLineEdit:focus, QFrame#scheduleDialogContent QPlainTextEdit:focus, QFrame#scheduleDialogContent QComboBox:focus, QFrame#scheduleDialogContent QSpinBox:focus { border-color:#65abd1; }
 QLabel#scheduleSectionTitle, QLabel#librarySectionTitle { color:#17394b; font-size:15px; font-weight:700; }
 QLabel#scheduleEmpty, QLabel#libraryEmpty { color:#8a9da7; font-size:13px; }
-QListWidget#scheduleList { background:#ffffff; border:0; border-radius:0; padding:8px 0; outline:0; }
+QScrollArea#scheduleList { background:transparent; border:0; padding:0; }
+QWidget#scheduleCardContent { background:transparent; }
 QListWidget#libraryList { background:#ffffff; border:0; border-radius:0; padding:0; outline:0; }
 QLabel#historyTaskStatusTag { border:0; border-radius:4px; padding:4px; font-size:12px; }
 QLabel#historyTaskStatusTag[statusRole="primary"] { background:#eaf3ff; color:#2f6fb3; }
@@ -431,9 +443,12 @@ QLabel#historyTaskStatusTag[statusRole="success"] { background:#e9f8ef; color:#2
 QLabel#historyTaskStatusTag[statusRole="danger"] { background:#fff0ee; color:#a34c43; }
 QLabel#historyTaskStatusTag[statusRole="info"] { background:#edf7fc; color:#236b91; }
 QLabel#historyTaskStatusTag[statusRole="warning"] { background:#fff7e6; color:#94651f; }
-QListWidget#scheduleList::item { padding:10px 12px; border-radius:8px; color:#31566b; }
-QListWidget#scheduleList::item:hover { background:#edf7fc; }
-QListWidget#scheduleList::item:selected { background:#dcedf8; color:#17394b; }
+QFrame#scheduleCard { background:#ffffff; border:1px solid #dce8f0; border-radius:12px; }
+QFrame#scheduleCard:hover { background:#f7fcfe; border-color:#a9d2e8; }
+QFrame#scheduleCard[selected="true"] { background:#eef8fc; border:2px solid #4ba3d1; }
+QLabel#scheduleCardTitle { color:#17394b; font-size:15px; font-weight:600; }
+QLabel#scheduleCardDetail { color:#31566b; font-size:13px; }
+QLabel#scheduleCardMeta { color:#6f8795; font-size:12px; }
 QListWidget#libraryList::item, QListWidget#libraryList::item:hover, QListWidget#libraryList::item:selected { padding:0; border:0; border-radius:0; background:transparent; color:#31566b; }
 QFrame#noteListRow { background:transparent; border:0; }
 QLabel#noteListLabel { color:#236b91; text-decoration:underline; }
@@ -448,28 +463,26 @@ QWidget#taskResultPanel, QWidget#taskStepsHost, QWidget#taskStepsPanel { backgro
 QSplitter#taskSplit::handle { background:#dce8ef; width:1px; }
 QPushButton#taskPanelToggle { background:transparent; border:0; border-radius:7px; padding:0; }
 QPushButton#taskPanelToggle:hover { background:#e7f3fa; }
-QPushButton#taskActionButton { background:#ffffff; color:#31566b; border:1px solid #bdd9e8; border-radius:8px; padding:6px 12px; min-height:34px; max-height:34px; }
+QPushButton#taskActionButton { background:#ffffff; color:#31566b; border:1px solid #bdd9e8; border-radius:8px; padding:6px 12px; min-height:32px; max-height:32px; }
 QPushButton#taskActionButton:hover { background:#edf7fc; border-color:#8fc3df; }
 QPushButton#taskActionButton:disabled { color:#a5b2ba; background:#ffffff; border-color:#dbe8ef; }
 QDialog#advancedTaskDialog { background:#ffffff; }
 QLabel#taskSummary { color:#5d7888; font-size:12px; }
 QPushButton#libraryCollapse { background:transparent; border:0; border-radius:7px; padding:0; }
 QPushButton#libraryCollapse:hover { background:#e7f3fa; }
-QLabel#libraryNavTitle { color:#203b4a; font-size:18px; font-weight:600; padding:0 10px; }
-QLabel#libraryNavGroup { color:#8a9da7; font-size:11px; padding:9px 10px 3px; }
+QLabel#libraryNavTitle { color:#203b4a; font-size:18px; font-weight:600; padding:0; }
+QLabel#libraryNavHint { color:#8a9da7; font-size:14px; font-weight:400; padding:0 9px; }
 QFrame#libraryNavDivider { background:#e1edf3; max-height:1px; }
 QFrame#libraryEditor { background:#ffffff; border:1px solid #e1edf3; border-radius:12px; }
 QWidget#libraryToolbar { background:transparent; border:0; }
 QDialog#libraryNoteDialog { background:#ffffff; }
 QFrame#libraryDialogSurface { background:#ffffff; border:1px solid #d7e7ef; border-radius:14px; }
-QFrame#libraryDialogToolbar { background:#f4fafd; border:0; border-top-left-radius:14px; border-top-right-radius:14px; }
-QLabel#libraryDialogTitle { color:#17394b; font-size:16px; font-weight:700; }
 QFrame#libraryDialogContent { background:#ffffff; border-bottom-left-radius:14px; border-bottom-right-radius:14px; }
 QFrame#libraryDialogContent QLineEdit, QFrame#libraryDialogContent QPlainTextEdit { background:#ffffff; border:1px solid #d5e5ee; border-radius:8px; padding:7px 9px; }
 QFrame#libraryDialogContent QLineEdit:focus, QFrame#libraryDialogContent QPlainTextEdit:focus { border-color:#7db9dc; }
 QPushButton#libraryAction { text-align:left; background:transparent; border:0; border-radius:7px; padding:0 9px; min-height:34px; max-height:34px; color:#31566b; }
 QPushButton#libraryAction:hover { background:#cde8f7; color:#15384a; }
-QPushButton#libraryAction[active="true"] { background:#b7e1f8; color:#15384a; font-weight:600; }
+QPushButton#libraryAction[active="true"] { background:#b7e1f8; color:#15384a; }
 QPushButton#libraryAction:disabled { color:#a5b2ba; background:transparent; }
 QPushButton#scheduleTemplate { background:#ffffff; border:1px solid #e1edf3; border-radius:12px; padding:10px 12px; text-align:left; color:#31566b; }
 QPushButton#scheduleTemplate:hover { background:#edf7fc; border-color:#cfe3ee; }
@@ -503,8 +516,9 @@ QPushButton#sendCircle:disabled { background:#c5e1ef; }
 QTabWidget::pane { border:0; background:transparent; }
 QTabBar::tab { padding:10px 18px; color:#748895; background:transparent; }
 QTabBar::tab:selected { color:#17394b; font-weight:600; border-bottom:2px solid #1c8cc3; }
-QLineEdit,QPlainTextEdit,QTextBrowser,QListWidget,QComboBox,QSpinBox { background:#fff; border:1px solid #d5e5ee; border-radius:8px; padding:6px 10px; selection-background-color:#d7ebf7; selection-color:#14394d; }
-QLineEdit#formInput, QLineEdit#searchInput, QLineEdit#compactSearchInput, QComboBox#formCombo, QSpinBox#formSpin { background:#fff; border:1px solid #d5e5ee; border-radius:8px; padding:6px 10px; }
+QLineEdit,QComboBox,QSpinBox { height:20px; min-height:20px; max-height:20px; background:#fff; border:1px solid #d5e5ee; border-radius:8px; padding:6px 10px; selection-background-color:#d7ebf7; selection-color:#14394d; }
+QPlainTextEdit,QTextBrowser,QListWidget { background:#fff; border:1px solid #d5e5ee; border-radius:8px; padding:6px 10px; selection-background-color:#d7ebf7; selection-color:#14394d; }
+QLineEdit#formInput, QLineEdit#searchInput, QLineEdit#compactSearchInput, QComboBox#formCombo, QSpinBox#formSpin { height:20px; min-height:20px; max-height:20px; background:#fff; border:1px solid #d5e5ee; border-radius:8px; padding:6px 10px; }
 QLineEdit#formInput:focus, QLineEdit#searchInput:focus, QLineEdit#compactSearchInput:focus, QComboBox#formCombo:focus, QSpinBox#formSpin:focus { border-color:#65abd1; }
 QComboBox#formCombo { padding-right:28px; }
 QComboBox#formCombo::drop-down { width:26px; border:0; }
@@ -524,7 +538,7 @@ QListWidget#cardList::item { padding:0; border:0; background:transparent; }
 QListWidget#cardList::item:selected { background:transparent; }
 QPushButton { background:#fff; border:1px solid #d5e5ec; border-radius:8px; padding:0 12px; height:32px; min-height:0; }
 QPushButton:hover { background:#edf7fc; }
-QPushButton[buttonRole="secondary"] { height:34px; min-height:0; padding:0 12px; background:#ffffff; border:1px solid #d5e5ec; border-radius:8px; color:#17394b; font-size:14px; font-weight:400; }
+QPushButton[buttonRole="secondary"] { height:32px; min-height:0; padding:0 12px; background:#ffffff; border:1px solid #d5e5ec; border-radius:8px; color:#17394b; font-size:14px; font-weight:400; }
 QPushButton[buttonRole="secondary"]:hover { background:#edf7fc; border:1px solid #d5e5ec; }
 QPushButton[buttonRole="secondary"]:focus { background:#ffffff; border:1px solid #7db9dc; }
 QPushButton[buttonRole="secondary"]:pressed { background:#dff0f8; border:1px solid #6aa9cc; }
@@ -544,7 +558,7 @@ QPushButton[buttonRole="danger"]:hover { background:#ffefed; border-color:#e8bcb
 QPushButton[buttonRole="danger"]:focus { background:#fff7f6; border-color:#d98b80; }
 QPushButton[buttonRole="danger"]:pressed { background:#fbe3df; border-color:#d27a6e; }
 QPushButton[buttonRole="danger"]:disabled { background:#f5e5e3; border-color:#ebd4d0; color:#c08a83; }
-QPushButton[buttonRole="primary"] { height:34px; min-height:0; padding:0 12px; background:#1681b5; border:1px solid #0f709d; border-radius:8px; color:#ffffff; font-size:14px; font-weight:400; }
+QPushButton[buttonRole="primary"] { height:32px; min-height:0; padding:0 12px; background:#1681b5; border:1px solid #0f709d; border-radius:8px; color:#ffffff; font-size:14px; font-weight:400; }
 QPushButton[buttonRole="primary"]:hover { background:#0f78a9; border-color:#0b638e; }
 QPushButton[buttonRole="primary"]:focus { background:#1681b5; border-color:#a9ddf2; }
 QPushButton[buttonRole="primary"]:pressed { background:#0a5d87; border-color:#084e73; }
@@ -568,6 +582,9 @@ QMenu { background:#ffffff; border:1px solid #d7e7ef; border-radius:12px; paddin
 QMenu::item { padding:8px 12px; border-radius:8px; min-height:20px; }
 QMenu::item:selected { background:#edf7fc; color:#17394b; }
 QMenu::separator { height:1px; background:#b8b8b8; margin:4px 9px; }
+QMenu#thinkingMenu::separator { background:#d8e1e6; margin:4px 9px; }
+QLabel#thinkingMenuHint { color:#8a9da7; font-size:12px; padding:5px 12px 4px; }
+QFrame#groupPopupSurface { background:#ffffff; border:1px solid #bfd5e1; border-radius:13px; }
 QMenu#sidebarProfileMenu, QMenu#discoverMenu { background:#ffffff; border:1px solid #d7e7ef; border-radius:12px; padding:6px; }
 QMenu#sidebarProfileMenu::item, QMenu#discoverMenu::item { padding:8px 12px; border-radius:8px; min-height:20px; }
 QMenu#sidebarProfileMenu::item:selected, QMenu#discoverMenu::item:selected { background:#edf7fc; color:#17394b; }
@@ -580,6 +597,7 @@ QFrame#contextChip QLabel { background:transparent; color:#235d7b; border:0; pad
 QPushButton#chipRemove { background:transparent; border:0; border-radius:9px; padding:0; }
 QPushButton#chipRemove:hover { background:#d0e7f5; }
 QFrame#composerPopup { background:#ffffff; border:1px solid #dce8f0; border-radius:13px; }
+QFrame#composerPopupSurface { background:#ffffff; border:1px solid #dce8f0; border-radius:13px; }
 QWidget#assistantPage { background:#fcfefe; }
 QLabel#assistantHeroTitle { color:#102f40; font-size:30px; font-weight:700; }
 QLabel#assistantHeroSubtitle { color:#778c98; font-size:13px; }
@@ -931,6 +949,185 @@ class PrivateExpertCard(QFrame):
         super().mousePressEvent(event)
 
 
+class ScheduleCard(QFrame):
+    """Selectable schedule summary card backed by one server schedule record."""
+
+    selected = Signal(object)
+
+    STATUS_LABELS = {
+        'scheduled': '待运行',
+        'dispatching': '执行中',
+        'submitted': '已提交',
+        'cancelled': '已取消',
+        'failed': '失败',
+        'interrupted': '已中断',
+    }
+
+    def __init__(self, data, parent=None):
+        super().__init__(parent)
+        self.data = data
+        self.setObjectName('scheduleCard')
+        self.setFixedHeight(192)
+        self.setMinimumWidth(320)
+        self.setSizePolicy(QSizePolicy.Policy.Expanding, QSizePolicy.Policy.Fixed)
+        self.setCursor(Qt.CursorShape.PointingHandCursor)
+        layout = QVBoxLayout(self)
+        layout.setContentsMargins(16, 12, 16, 10)
+        layout.setSpacing(5)
+
+        header = QHBoxLayout()
+        header.setContentsMargins(0, 0, 0, 0)
+        header.setSpacing(8)
+        status = QLabel(self.STATUS_LABELS.get(str(data.get('status', '')), str(data.get('status', '未知状态'))))
+        status.setObjectName('historyTaskStatusTag')
+        status.setProperty('statusRole', self._status_role(data.get('status')))
+        status.setAttribute(Qt.WidgetAttribute.WA_TransparentForMouseEvents)
+        header.addWidget(status, 0, Qt.AlignmentFlag.AlignLeft)
+        due = datetime.fromtimestamp(data['due_at']).strftime('%Y-%m-%d %H:%M:%S') if data.get('due_at') else '未设置执行时间'
+        due_label = QLabel(due)
+        due_label.setObjectName('scheduleCardMeta')
+        due_label.setAttribute(Qt.WidgetAttribute.WA_TransparentForMouseEvents)
+        header.addWidget(due_label, 1, Qt.AlignmentFlag.AlignRight)
+        layout.addLayout(header)
+
+        title = QLabel(str(data.get('instruction', '')).strip() or '未填写任务指令')
+        title.setObjectName('scheduleCardTitle')
+        title.setWordWrap(True)
+        title.setMaximumHeight(36)
+        title.setToolTip(str(data.get('instruction', '')))
+        title.setAttribute(Qt.WidgetAttribute.WA_TransparentForMouseEvents)
+        layout.addWidget(title)
+
+        target = data.get('employee_id') or data.get('team_id') or '自动团队编排'
+        target_label = QLabel('执行目标：' + str(target))
+        target_label.setObjectName('scheduleCardMeta')
+        target_label.setTextInteractionFlags(Qt.TextInteractionFlag.TextSelectableByMouse)
+        layout.addWidget(target_label)
+
+        details = []
+        if data.get('skill_id'):
+            details.append('技能：' + str(data['skill_id']))
+        if data.get('library_query'):
+            details.append('资料检索：' + str(data['library_query']))
+        if data.get('task_id'):
+            details.append('关联任务：' + str(data['task_id']))
+        if data.get('error'):
+            details.append('错误：' + str(data['error']))
+        detail_label = QLabel('\n'.join(details) if details else '未附加技能或资料检索条件')
+        detail_label.setObjectName('scheduleCardMeta')
+        detail_label.setWordWrap(True)
+        detail_label.setMaximumHeight(36)
+        detail_label.setToolTip('\n'.join(details))
+        detail_label.setAttribute(Qt.WidgetAttribute.WA_TransparentForMouseEvents)
+        layout.addWidget(detail_label)
+
+        id_label = QLabel('定时任务 ID：' + str(data.get('id', '未知')))
+        id_label.setObjectName('scheduleCardMeta')
+        id_label.setTextInteractionFlags(Qt.TextInteractionFlag.TextSelectableByMouse)
+        layout.addWidget(id_label)
+        # Keep the ID directly below the details; any remaining height belongs
+        # below the metadata instead of creating a misleading gap between them.
+        layout.addStretch(1)
+
+    @classmethod
+    def _status_role(cls, status):
+        return {'scheduled': 'primary', 'submitted': 'success', 'failed': 'danger',
+                'cancelled': 'info', 'interrupted': 'warning'}.get(status, 'info')
+
+    def mousePressEvent(self, event):
+        if event.button() == Qt.MouseButton.LeftButton:
+            self.selected.emit(self.data)
+        super().mousePressEvent(event)
+
+
+class ScheduleCardGrid(QScrollArea):
+    """Responsive schedule cards using the real scroll viewport width."""
+
+    MIN_CARD_WIDTH = 320
+    GAP = 14
+    selected = Signal(object)
+
+    def __init__(self, parent=None):
+        super().__init__(parent)
+        self.items = []
+        self.cards = []
+        self.columns = 0
+        self.selected_id = None
+        self.setObjectName('scheduleList')
+        self.setWidgetResizable(True)
+        self.setFrameShape(QFrame.Shape.NoFrame)
+        self.setHorizontalScrollBarPolicy(Qt.ScrollBarPolicy.ScrollBarAlwaysOff)
+        self.setVerticalScrollBarPolicy(Qt.ScrollBarPolicy.ScrollBarAsNeeded)
+        self.inner = QWidget()
+        self.inner.setObjectName('scheduleCardContent')
+        self.setWidget(self.inner)
+        self.grid = QGridLayout(self.inner)
+        self.grid.setContentsMargins(0, 8, 0, 8)
+        self.grid.setHorizontalSpacing(self.GAP)
+        self.grid.setVerticalSpacing(self.GAP)
+        self.grid.setAlignment(Qt.AlignmentFlag.AlignTop)
+        self.viewport().installEventFilter(self)
+
+    def column_count(self):
+        available = max(1, self.viewport().width())
+        return max(1, (available + self.GAP) // (self.MIN_CARD_WIDTH + self.GAP))
+
+    def set_items(self, items):
+        self.items = list(items)
+        if self.selected_id and not any(x.get('id') == self.selected_id for x in self.items):
+            self.selected_id = None
+        for card in self.cards:
+            self.grid.removeWidget(card)
+            card.deleteLater()
+        self.cards = []
+        for data in self.items:
+            card = ScheduleCard(data)
+            card.selected.connect(self.select)
+            self.cards.append(card)
+        self.reflow()
+
+    def clear(self):
+        self.items = []
+        self.selected_id = None
+        for card in self.cards:
+            self.grid.removeWidget(card)
+            card.deleteLater()
+        self.cards = []
+
+    def current_data(self):
+        return next((x for x in self.items if x.get('id') == self.selected_id), None)
+
+    def select(self, data):
+        self.selected_id = data.get('id')
+        for card in self.cards:
+            card.setProperty('selected', card.data.get('id') == self.selected_id)
+            card.style().unpolish(card)
+            card.style().polish(card)
+            card.update()
+        self.selected.emit(data)
+
+    def resizeEvent(self, event):
+        super().resizeEvent(event)
+        if self.column_count() != self.columns:
+            self.reflow()
+
+    def eventFilter(self, watched, event):
+        if watched is self.viewport() and event.type() == QEvent.Type.Resize:
+            if self.column_count() != self.columns:
+                self.reflow()
+        return super().eventFilter(watched, event)
+
+    def reflow(self):
+        cols = self.column_count()
+        self.columns = cols
+        for column in range(max(self.columns, 8)):
+            self.grid.setColumnStretch(column, 1 if column < cols else 0)
+        for card in self.cards:
+            self.grid.removeWidget(card)
+        for index, card in enumerate(self.cards):
+            self.grid.addWidget(card, index // cols, index % cols)
+
+
 class PrivateExpertGrid(MarketGrid):
     """Responsive, selectable private-expert catalog."""
     profile_selected = Signal(object)
@@ -981,7 +1178,7 @@ class PrivateExpertGrid(MarketGrid):
 
 
 
-class ComposerPopup(QDialog):
+class ComposerPopup(QFrame):
     """Native two-column popup, anchored to the composer + control.
 
     Hover or click a category to open its searchable side panel. No navigation
@@ -993,12 +1190,15 @@ class ComposerPopup(QDialog):
     SEARCH_LABELS = {'expert':'搜索专家','skill':'搜索技能','connector':'搜索连接器','mode':'搜索模式','file':'搜索操作'}
 
     def __init__(self, owner, anchor):
-        super().__init__(owner, Qt.WindowType.Dialog | Qt.WindowType.FramelessWindowHint)
-        prepare_form_dialog(self)
+        super().__init__(owner, Qt.WindowType.Popup | Qt.WindowType.FramelessWindowHint | Qt.WindowType.NoDropShadowWindowHint)
         self.setObjectName('composerPopup'); self.setAttribute(Qt.WidgetAttribute.WA_DeleteOnClose)
+        self.setAttribute(Qt.WidgetAttribute.WA_StyledBackground, True)
+        self.setAttribute(Qt.WidgetAttribute.WA_TranslucentBackground, True)
         self.owner=owner; self.anchor=anchor; self.category=None; self.rows=[]; self.picked=False
         self.category_buttons={}
-        outer=QHBoxLayout(self); outer.setContentsMargins(7,7,7,7); outer.setSpacing(6)
+        outer=QVBoxLayout(self); outer.setContentsMargins(0,0,0,0); outer.setSpacing(0)
+        surface=QFrame(self); surface.setObjectName('composerPopupSurface'); surface.setAttribute(Qt.WidgetAttribute.WA_StyledBackground, True); outer.addWidget(surface)
+        content=QHBoxLayout(surface); content.setContentsMargins(7,7,7,7); content.setSpacing(6)
         left=QWidget(); left.setFixedWidth(184); lv=QVBoxLayout(left); lv.setContentsMargins(1,1,1,1); lv.setSpacing(2)
         for key, title, icon in self.CATEGORIES:
             if key=='mode':
@@ -1011,22 +1211,23 @@ class ComposerPopup(QDialog):
             else:
                 b.installEventFilter(self); b.clicked.connect(lambda checked=False,k=key:self.select_category(k, True))
             self.category_buttons[key]=b; lv.addWidget(b)
-        outer.addWidget(left,0,Qt.AlignmentFlag.AlignBottom)
+        content.addWidget(left,0,Qt.AlignmentFlag.AlignBottom)
         self.right=QFrame(); self.right.setObjectName('popupRight'); self.right.setFixedSize(284,330)
         rv=QVBoxLayout(self.right); rv.setContentsMargins(9,3,2,2); rv.setSpacing(5)
         bar=QHBoxLayout(); bar.setSpacing(4)
         self.search=FormLineEdit(); self.search.setObjectName('popupSearch'); self.search.installEventFilter(self); bar.addWidget(self.search,1)
         self.refresh=QPushButton(); self.refresh.setObjectName('flat'); self.refresh.setFixedSize(31,32); self.refresh.setIcon(line_icon('refresh',size=17)); self.refresh.setToolTip('从 Brain 刷新目录'); self.refresh.clicked.connect(self.refresh_catalog); bar.addWidget(self.refresh)
         rv.addLayout(bar)
-        self.results=QListWidget(); self.results.setObjectName('popupResults'); self.results.setIconSize(QSize(23,23)); self.results.setSpacing(1); self.results.setHorizontalScrollBarPolicy(Qt.ScrollBarPolicy.ScrollBarAlwaysOff); self.results.setTextElideMode(Qt.TextElideMode.ElideRight); self.results.setWordWrap(True)
+        self.results=QListWidget(); self.results.setObjectName('popupResults'); self.results.setIconSize(QSize(23,23)); self.results.setSpacing(1); self.results.setHorizontalScrollBarPolicy(Qt.ScrollBarPolicy.ScrollBarAlwaysOff); self.results.setVerticalScrollBarPolicy(Qt.ScrollBarPolicy.ScrollBarAsNeeded); self.results.setTextElideMode(Qt.TextElideMode.ElideRight); self.results.setWordWrap(True)
         self.results.itemClicked.connect(self.pick_item); self.results.itemActivated.connect(self.pick_item); self.results.installEventFilter(self); rv.addWidget(self.results,1)
         self.empty=QLabel('暂无匹配结果'); self.empty.setObjectName('popupHint'); self.empty.setAlignment(Qt.AlignmentFlag.AlignCenter); self.empty.hide(); rv.addWidget(self.empty)
         self.hint=QLabel(); self.hint.setObjectName('popupHint'); self.hint.setWordWrap(True); rv.addWidget(self.hint)
         self.footer=QPushButton('召唤更多专家  ›'); self.footer.setObjectName('popupFooter'); self.footer.clicked.connect(self.open_more); rv.addWidget(self.footer)
-        outer.addWidget(self.right); self.right.hide()
+        content.addWidget(self.right)
         self.search.textChanged.connect(self.filter_results)
 
     def show_at_anchor(self):
+        QApplication.instance().installEventFilter(self)
         self.adjustSize(); self.show(); self.reposition(); self.raise_(); self.activateWindow(); self.category_buttons['file'].setFocus()
 
     def reposition(self):
@@ -1071,6 +1272,9 @@ class ComposerPopup(QDialog):
                 self.results.setCurrentRow(i); break
 
     def eventFilter(self, watched, event):
+        if event.type()==QEvent.Type.MouseButtonPress and self.isVisible():
+            if watched is not self and not self.isAncestorOf(watched):
+                self.close(); return False
         if event.type()==QEvent.Type.Enter and watched in self.category_buttons.values() and watched.isEnabled():
             self.select_category(watched.property('popupCategoryKey'))
         if event.type()==QEvent.Type.KeyPress:
@@ -1088,11 +1292,6 @@ class ComposerPopup(QDialog):
             if watched is self.search and key in (Qt.Key.Key_Return,Qt.Key.Key_Enter):
                 self.pick_item(self.results.currentItem()); return True
         return super().eventFilter(watched,event)
-
-    def mousePressEvent(self,event):
-        if not self.rect().contains(event.position().toPoint()):
-            self.setAttribute(Qt.WidgetAttribute.WA_NoMouseReplay,True); self.close(); event.accept(); return
-        super().mousePressEvent(event)
 
     def keyPressEvent(self,event):
         if event.key()==Qt.Key.Key_Escape:self.close(); return
@@ -1117,6 +1316,11 @@ class ComposerPopup(QDialog):
         # Qt.Popup can hide on an outside click without a close event.
         self.owner.set_composer_expanded(False)
         super().hideEvent(event)
+
+    def closeEvent(self,event):
+        app=QApplication.instance()
+        if app is not None:app.removeEventFilter(self)
+        super().closeEvent(event)
 
 
 class Window(QMainWindow):
@@ -1265,12 +1469,22 @@ class Window(QMainWindow):
         self.password_toggle = QAction(self.password); self.password_toggle.setCheckable(True); self.password_toggle.setToolTip('显示密码'); self.password_toggle.setIcon(line_icon('eye-off', '#426E83', 18))
         self.password_toggle.toggled.connect(lambda visible: self._set_login_password_visibility(visible)); self.password.addAction(self.password_toggle, QLineEdit.ActionPosition.TrailingPosition)
         self.confirm_password = FormLineEdit(height=34); self.confirm_password.setObjectName('passwordField'); self.confirm_password.setEchoMode(QLineEdit.EchoMode.Password); form.addRow('确认密码', self.confirm_password)
-        # Keep every label column the same width so all input fields share one
-        # horizontal start line, including when the registration row is shown.
-        form_labels=[form.labelForField(field) for field in (self.mode, self.host, self.port, self.ssh_user, self.ssh_password, self.known_hosts, self.username, self.password, self.confirm_password)]
-        label_width=max(label.sizeHint().width() for label in form_labels if label is not None)
-        for label in form_labels:
+        # Keep the visible account label column compact. Hidden SSH labels are
+        # allowed to retain their natural width instead of creating a large
+        # empty gap before the account fields.
+        account_labels=[form.labelForField(field) for field in (self.username, self.password, self.confirm_password)]
+        label_width=max(label.sizeHint().width() for label in account_labels if label is not None)
+        for label in account_labels:
             if label is not None:label.setFixedWidth(label_width)
+        # Match each label's outer height to its field so AlignVCenter is
+        # applied inside the same row box instead of leaving the label at top.
+        for field in (self.mode, self.host, self.port, self.ssh_user,
+                      self.ssh_password, self.known_hosts, self.username,
+                      self.password, self.confirm_password):
+            label=form.labelForField(field)
+            if label is not None:
+                label.setFixedHeight(field.height())
+                label.setAlignment(Qt.AlignmentFlag.AlignLeft | Qt.AlignmentFlag.AlignVCenter)
         # TONGYU_LOGIN_LAYOUT_FIX_V053
         for field in (self.host, self.port, self.ssh_user, self.ssh_password,
                       self.known_hosts):
@@ -1366,6 +1580,9 @@ class Window(QMainWindow):
         self.delete_shortcut=QShortcut(QKeySequence('Delete'),self.sessions);self.delete_shortcut.setContext(Qt.ShortcutContext.WidgetShortcut);self.delete_shortcut.activated.connect(self.delete_selected_history)
         self.history_button683=self.history_filter
         self._recent_pending_key=None
+        # A task opened from a scheduled-task card is a history/detail view,
+        # not an entry into the Discover workspace.
+        self._task_detail_from_schedule=False
         groups=QLabel('分组'); groups.setObjectName('sideSection'); groups.setToolTip('本机项目分组与关联任务'); side.addWidget(groups)
         self.workspace.sidebar(side)
         side.addStretch(1)
@@ -1377,7 +1594,9 @@ class Window(QMainWindow):
         self.task_tabs=QTabWidget(); self.task_tabs.tabBar().hide(); self.work_pages.addWidget(self.task_tabs)
         body=QWidget(); self._stream_body682=body;body.setObjectName('taskHome'); body_layout=QVBoxLayout(body); body_layout.setContentsMargins(0,0,0,0); body_layout.setSpacing(0)
         self.chat_header=SplitPageHeader(); self.chat_header.setObjectName('pageHeader')
-        self.heading=QLabel('新任务'); self.heading.setTextFormat(Qt.TextFormat.PlainText); self.heading.setObjectName('pageHeaderTitle'); self.heading.setSizePolicy(QSizePolicy.Policy.Ignored,QSizePolicy.Policy.Fixed); self.chat_header.add_left(self.heading); body_layout.addWidget(self.chat_header); self.chat_header.hide()
+        self.heading=QLabel('新任务'); self.heading.setTextFormat(Qt.TextFormat.PlainText); self.heading.setObjectName('pageHeaderTitle'); self.heading.setSizePolicy(QSizePolicy.Policy.Ignored,QSizePolicy.Policy.Fixed); self.chat_header.add_left(self.heading)
+        self.context660_btn=QPushButton('上下文 / 记忆'); self.context660_btn.setProperty('headerRole','secondary'); self.context660_btn.setFixedHeight(CONTROL_HEIGHT); self.context660_btn.setSizePolicy(QSizePolicy.Policy.Preferred,QSizePolicy.Policy.Fixed); self.context660_btn.clicked.connect(self.manage_context660); self.chat_header.add_right(self.context660_btn)
+        body_layout.addWidget(self.chat_header); self.chat_header.hide()
         chat_content=QWidget(); content=QVBoxLayout(chat_content); content.setContentsMargins(24,12,24,9); content.setSpacing(10); body_layout.addWidget(chat_content,1)
         self.home_panel=QWidget(); self.home_panel.setObjectName('homePanel'); home=QVBoxLayout(self.home_panel); home.setContentsMargins(0,0,0,0); home.setSpacing(18)
         home.addStretch(1)
@@ -1426,7 +1645,6 @@ class Window(QMainWindow):
         suggestions_row=QHBoxLayout(); suggestions_row.setContentsMargins(0,0,0,0); suggestions_row.setSpacing(0); suggestions_row.addStretch(1); suggestions_row.addWidget(self.suggestions,100); suggestions_row.addStretch(1); content.addLayout(suggestions_row)
         self.workspace.chat_actions(content)
         self.home_spacer=QWidget(); self.home_spacer.setStyleSheet('background:transparent'); content.addWidget(self.home_spacer,3)
-        context_row=QHBoxLayout();context_row.addStretch(1);self.context660_btn=self.button(context_row,'上下文 / 记忆',self.manage_context660);self.context660_btn.setObjectName('flat');content.addLayout(context_row)
         self.detail=QLabel('内容由 AI 生成，请核实重要信息'); self.detail.setObjectName('muted'); self.detail.setAlignment(Qt.AlignmentFlag.AlignCenter); content.addWidget(self.detail)
         self.task_tabs.addTab(body,'对话')
         task_page=QWidget(); task_page.setObjectName('collaborationTaskPage'); task_layout=QVBoxLayout(task_page); task_layout.setContentsMargins(0,0,0,0); task_layout.setSpacing(0)
@@ -1498,6 +1716,7 @@ class Window(QMainWindow):
         self.project_tools.actions(task_layout)
         self.task_tabs.addTab(task_page,'团队协作')
         self.task_tabs.currentChanged.connect(self.activity_visibility674)
+        self.task_tabs.currentChanged.connect(lambda *_: self._sync_navigation_highlight())
         self.work_pages.currentChanged.connect(self.activity_visibility674)
         local_page=QWidget(); local_layout=QVBoxLayout(local_page); local_layout.setContentsMargins(0,0,0,0)
         local_header=SplitPageHeader(); title=QLabel('本地工具'); title.setObjectName('pageHeaderTitle'); local_header.add_left(title)
@@ -1509,6 +1728,7 @@ class Window(QMainWindow):
         local_layout.addWidget(local_body,1)
         self.task_tabs.addTab(local_page,'本地工具')
         self.build_feature_pages(); self.pages.addWidget(self.chat_page)
+        repolish_semantic_buttons(self)
 
     def execution_options607(self):
         return {'max_parallel_agents':self.parallel607_spin.value(),'max_retries':self.retries607_spin.value()}
@@ -1554,7 +1774,9 @@ class Window(QMainWindow):
         if page==6:
             return -1,None,True
         if page==0:
-            if tab==1:return 5,'team',False
+            if tab==1:
+                if self._task_detail_from_schedule:return -1,None,False
+                return 5,'team',False
             if tab==2:return 5,'local',False
             return (0,None,False) if self.recent_selection() is None else (-1,None,False)
         if 1 <= page <= 5:return page,None,False
@@ -1572,12 +1794,18 @@ class Window(QMainWindow):
         if self.nav.currentRow()!=target:
             self.nav.blockSignals(True); self.nav.setCurrentRow(target); self.nav.blockSignals(False)
         self._sync_discover_secondary_highlight(secondary)
+        # Navigation changes also change whether a history row is applicable.
+        # Repaint here so a route change cannot leave a stale QListWidget selection
+        # visible after entering Discover or another non-history page.
+        if hasattr(self,'sessions'):
+            self.repaint_recent()
 
     def eventFilter(self,watched,event):
         if watched is getattr(self,'schedule_template_host',None) and event.type()==QEvent.Type.Resize:
             self.reflow_schedule_templates()
         if watched in (getattr(self,'nav',None),getattr(getattr(self,'nav',None),'viewport',lambda:None)()) and event.type()==QEvent.Type.MouseMove:
-            if getattr(self,'_discover_menu',None) is not None and self._discover_menu.isVisible():
+            row=self.nav.indexAt(event.position().toPoint()).row()
+            if row != 5 and getattr(self,'_discover_menu',None) is not None and self._discover_menu.isVisible():
                 self._discover_menu.close()
         return super().eventFilter(watched,event)
 
@@ -1588,6 +1816,7 @@ class Window(QMainWindow):
         self.nav.blockSignals(True); self.nav.setCurrentRow(-1); self.nav.blockSignals(False)
 
     def return_chat(self):
+        self._task_detail_from_schedule=False
         self.clear_navigation(); self.work_pages.setCurrentIndex(0); self.task_tabs.setCurrentIndex(0)
         if hasattr(self,'_sync_navigation_highlight'):self._sync_navigation_highlight('new')
         if self._history683.pending and self._history683.target!=('session',self.session_id):self.cancel_history683()
@@ -1604,6 +1833,7 @@ class Window(QMainWindow):
         self.return_chat(); self.start_draft()
 
     def open_team_task(self):
+        self._task_detail_from_schedule=False
         self.clear_navigation(); self.work_pages.setCurrentIndex(0); self.task_tabs.setCurrentIndex(1); self._sync_navigation_highlight('discover')
         selected=self._chosen_expert
         if selected and selected['kind']=='team':
@@ -1620,6 +1850,7 @@ class Window(QMainWindow):
         if self.logged_in and not self.busy:self.load_features()
 
     def open_local_tools(self):
+        self._task_detail_from_schedule=False
         self.clear_navigation(); self.work_pages.setCurrentIndex(0); self.task_tabs.setCurrentIndex(2); self._sync_navigation_highlight('discover')
 
     def select_navigation(self,row):
@@ -1628,6 +1859,7 @@ class Window(QMainWindow):
         else:self.nav.setCurrentRow(target)
 
     def navigate_primary(self,row):
+        self._task_detail_from_schedule=False
         if row==0:
             self.open_new_task(); return
         if row==5:
@@ -1636,6 +1868,7 @@ class Window(QMainWindow):
 
     def navigate(self,row):
         if row < 0:return
+        self._task_detail_from_schedule=False
         self.work_pages.setCurrentIndex(row+1); self._sync_navigation_highlight()
         if row in (1,2,3) and self.logged_in and not self.busy:self.load_features()
 
@@ -1643,6 +1876,7 @@ class Window(QMainWindow):
         self.select_navigation(3)
 
     def open_profile(self):
+        self._task_detail_from_schedule=False
         self.clear_navigation(); self.work_pages.setCurrentIndex(6); self._sync_navigation_highlight()
 
     def _current_model_name(self):
@@ -1699,10 +1933,12 @@ class Window(QMainWindow):
 
     def open_thinking605(self):
         if self.busy or not self.logged_in:return
-        menu=prepare_popup_menu(QMenu(self));menu.setMinimumWidth(260);menu.addSection('思考模式')
+        menu=prepare_popup_menu(QMenu(self));menu.setObjectName('thinkingMenu');menu.setMinimumWidth(260)
         for value,label in [(None,'模型默认 · 供应商设置'),('none','快速回答 · 不开启思考'),('low','轻度思考 · 日常问题'),('high','深度思考 · 复杂分析'),('xhigh','超深度思考 · 高难度任务')]:
             action=menu.addAction(label);action.setCheckable(True);action.setChecked(value==self._effort605);action.setEnabled(value is None or value in self._levels605);action.triggered.connect(lambda checked=False,v=value:self.set_thinking605(v))
-        menu.addSeparator();menu.addAction('思考强度仅用于普通对话').setEnabled(False)
+        menu.addSeparator()
+        hint=QLabel('思考强度仅用于普通对话');hint.setObjectName('thinkingMenuHint');hint.setTextFormat(Qt.TextFormat.PlainText);hint.setAlignment(Qt.AlignmentFlag.AlignLeft|Qt.AlignmentFlag.AlignVCenter)
+        hint_action=QWidgetAction(menu);hint_action.setDefaultWidget(hint);menu.addAction(hint_action)
         self.thinking605.setPopupOpen(True)
         menu.ensurePolished();menu.exec(self.thinking605.mapToGlobal(QPoint(self.thinking605.width()-menu.sizeHint().width(),-menu.sizeHint().height())))
         self.thinking605.setPopupOpen(False);self.update_thinking605()
@@ -1933,16 +2169,10 @@ class Window(QMainWindow):
         secondary_icon=lambda name: self._button_state_icon(name,'#17394b','#93a5af',16)
         self.cancel_schedule_button=self.button(actions,'取消待运行项',self.cancel_schedule); self.cancel_schedule_button.setProperty('buttonRole','secondary'); self.cancel_schedule_button.setSizePolicy(QSizePolicy.Policy.Preferred,QSizePolicy.Policy.Fixed); self.cancel_schedule_button.setIcon(secondary_icon('close')); self.cancel_schedule_button.setIconSize(QSize(16,16))
         self.open_schedule_button=self.button(actions,'查看关联任务',self.open_scheduled_task); self.open_schedule_button.setProperty('buttonRole','secondary'); self.open_schedule_button.setSizePolicy(QSizePolicy.Policy.Preferred,QSizePolicy.Policy.Fixed); self.open_schedule_button.setIcon(secondary_icon('folder')); self.open_schedule_button.setIconSize(QSize(16,16)); actions.addStretch(1); schedule_body_layout.addLayout(actions)
-        # Let this action row use the stylesheet's natural size hint.  The
-        # shared button factory fixes 34px, which can clip the bottom border
-        # after the page is rendered at a scaled desktop DPI.
-        for schedule_button in (self.cancel_schedule_button, self.open_schedule_button):
-            schedule_button.setMinimumHeight(0)
-            schedule_button.setMaximumHeight(16777215)
-            schedule_button.setSizePolicy(QSizePolicy.Policy.Preferred, QSizePolicy.Policy.Preferred)
-            schedule_button.adjustSize()
+        self.cancel_schedule_button.setEnabled(False)
+        self.open_schedule_button.setEnabled(False)
         self.schedule_empty=QLabel('暂无定时任务\n创建一个一次性任务后，它会出现在这里。'); self.schedule_empty.setAlignment(Qt.AlignmentFlag.AlignCenter); self.schedule_empty.setMinimumHeight(150); self.schedule_empty.setObjectName('scheduleEmpty'); schedule_body_layout.addWidget(self.schedule_empty,1)
-        self.schedule_list=QListWidget(); self.schedule_list.setObjectName('scheduleList'); schedule_body_layout.addWidget(self.schedule_list,1); self.schedule_list.hide()
+        self.schedule_list=ScheduleCardGrid(); self.schedule_list.selected.connect(lambda *_: self.update_schedule_actions()); schedule_body_layout.addWidget(self.schedule_list,1); self.schedule_list.hide()
         self.build_schedule_dialog()
         quick_start=QWidget(); quick_start_layout=QVBoxLayout(quick_start); quick_start_layout.setContentsMargins(0,20,0,0); quick_start_layout.setSpacing(0)
         label=QLabel('快速开始'); label.setObjectName('scheduleSectionTitle'); quick_start_layout.addWidget(label)
@@ -1957,15 +2187,16 @@ class Window(QMainWindow):
         area=QHBoxLayout(); area.setContentsMargins(0,0,0,0); area.setSpacing(0)
         left=QFrame(); left.setObjectName('librarySidebar'); left.setFixedWidth(214); self.library_sidebar=left; lv=QVBoxLayout(left); lv.setContentsMargins(16,0,14,18); lv.setSpacing(4)
         nav_title=QLabel('资料库'); nav_title.setObjectName('libraryNavTitle'); nav_title.setFixedHeight(52); nav_title.setAlignment(Qt.AlignmentFlag.AlignLeft | Qt.AlignmentFlag.AlignVCenter); lv.addWidget(nav_title)
-        nav_group=QLabel('我的资料'); nav_group.setObjectName('libraryNavGroup'); lv.addWidget(nav_group)
+        nav_group=QLabel('我的资料'); nav_group.setObjectName('sideSection'); nav_group.setSizePolicy(QSizePolicy.Policy.Preferred,QSizePolicy.Policy.Fixed); lv.addWidget(nav_group)
         recent=self.button(lv,'最近访问 / 我的资料',self.show_personal_library); recent.setObjectName('libraryAction'); recent.setIcon(line_icon('schedule',size=17)); recent.setIconSize(QSize(17,17)); self.library_recent=recent
         shared=self.button(lv,'与我共享（待接入）',lambda:None); shared.setObjectName('libraryAction'); shared.setIcon(line_icon('team',size=17)); shared.setIconSize(QSize(17,17)); shared.setEnabled(False)
         favorite=self.button(lv,'我的收藏（待接入）',lambda:None); favorite.setObjectName('libraryAction'); favorite.setIcon(line_icon('experts',size=17)); favorite.setIconSize(QSize(17,17)); favorite.setEnabled(False)
-        divider=QFrame(); divider.setObjectName('libraryNavDivider'); lv.addWidget(divider)
-        nav_group=QLabel('本地内容'); nav_group.setObjectName('libraryNavGroup'); lv.addWidget(nav_group)
+        lv.addSpacing(8); divider=QFrame(); divider.setObjectName('libraryNavDivider'); lv.addWidget(divider)
+        nav_group=QLabel('本地内容'); nav_group.setObjectName('sideSection'); nav_group.setSizePolicy(QSizePolicy.Policy.Preferred,QSizePolicy.Policy.Fixed); lv.addWidget(nav_group)
         artifacts=self.button(lv,'本地产物',self.show_local_artifacts); artifacts.setObjectName('libraryAction'); artifacts.setIcon(line_icon('library',size=17)); artifacts.setIconSize(QSize(17,17)); self.library_artifacts=artifacts
         upload=self.button(lv,'上传和导入',self.import_note); upload.setObjectName('libraryAction'); upload.setIcon(line_icon('paperclip',size=17)); upload.setIconSize(QSize(17,17))
-        tip=QLabel('团队空间\n授权共享功能待接入'); tip.setWordWrap(True); tip.setObjectName('muted'); lv.addWidget(tip); lv.addStretch(1); area.addWidget(left)
+        lv.addSpacing(8); team_group=QLabel('团队空间'); team_group.setObjectName('sideSection'); team_group.setSizePolicy(QSizePolicy.Policy.Preferred,QSizePolicy.Policy.Fixed); lv.addWidget(team_group)
+        tip=QLabel('授权共享功能待接入'); tip.setWordWrap(True); tip.setObjectName('libraryNavHint'); tip.setSizePolicy(QSizePolicy.Policy.Preferred,QSizePolicy.Policy.Fixed); lv.addWidget(tip); lv.addStretch(1); area.addWidget(left)
         library_content=QWidget(); library_content.setObjectName('libraryContent'); content_layout=QVBoxLayout(library_content); content_layout.setContentsMargins(0,0,0,0); content_layout.setSpacing(12)
         header=SplitPageHeader(); header.setObjectName('pageHeader')
         title_group=QWidget(); title_group_layout=QHBoxLayout(title_group); title_group_layout.setContentsMargins(0,0,0,0); title_group_layout.setSpacing(14)
@@ -1980,7 +2211,7 @@ class Window(QMainWindow):
         library_body=QWidget(); library_body_layout=QVBoxLayout(library_body); library_body_layout.setContentsMargins(14,14,14,14); library_body_layout.setSpacing(0)
         self.library_pages=QStackedWidget(); library_body_layout.addWidget(self.library_pages,1); content_layout.addWidget(library_body,1)
         w=QWidget(); v=QVBoxLayout(w); v.setContentsMargins(0,0,0,0); v.setSpacing(9)
-        toolbar=QWidget(); toolbar.setObjectName('libraryToolbar'); toolbar_layout=QHBoxLayout(toolbar); toolbar_layout.setContentsMargins(0,0,0,0); self.note_query=SearchLineEdit(line_icon('close','#547386',size=16)); self.note_query.setObjectName('searchInput'); self.note_query.setProperty('headerRole','search'); self.note_query.setFixedHeight(CONTROL_HEIGHT); self.note_query.setMinimumWidth(120); self.note_query.setMaximumWidth(240); self.note_query.setPlaceholderText('搜索标题或内容'); self.note_query.returnPressed.connect(self.load_features); toolbar_layout.addWidget(self.note_query,1); search=self.button(toolbar_layout,'搜索',self.load_features); set_button_role(search,'secondary'); search.setIcon(line_icon('search','#547386',size=16)); search.setIconSize(QSize(16,16)); search.setSizePolicy(QSizePolicy.Policy.Maximum,QSizePolicy.Policy.Fixed); search.adjustSize(); v.addWidget(toolbar)
+        toolbar=QWidget(); toolbar.setObjectName('libraryToolbar'); toolbar_layout=QHBoxLayout(toolbar); toolbar_layout.setContentsMargins(0,0,0,0); toolbar_layout.setSpacing(7); toolbar_layout.setAlignment(Qt.AlignmentFlag.AlignLeft); self.note_query=SearchLineEdit(line_icon('close','#547386',size=16)); self.note_query.setObjectName('searchInput'); self.note_query.setProperty('headerRole','search'); self.note_query.setFixedHeight(CONTROL_HEIGHT); self.note_query.setMinimumWidth(120); self.note_query.setMaximumWidth(240); self.note_query.setPlaceholderText('搜索标题或内容'); self.note_query.returnPressed.connect(self.load_features); toolbar_layout.addWidget(self.note_query); search=self.button(toolbar_layout,'搜索',self.load_features); set_button_role(search,'secondary'); search.setIcon(line_icon('search','#547386',size=16)); search.setIconSize(QSize(16,16)); search.setSizePolicy(QSizePolicy.Policy.Maximum,QSizePolicy.Policy.Fixed); search.adjustSize(); v.addWidget(toolbar)
         self.note_list=QListWidget(); self.note_list.setObjectName('libraryList'); self.note_list.setSpacing(4); v.addWidget(self.note_list,1); self.build_note_dialog(); self.library_pages.addWidget(w)
         w=QWidget(); v=QVBoxLayout(w); msg=QLabel('当前版本仅支持授权文本读取，尚不支持自动生成 Office 文件。'); msg.setWordWrap(True); v.addWidget(msg); self.button(v,'打开本地工具',self.open_local_tools); v.addStretch(1); self.library_pages.addWidget(w); area.addWidget(library_content,1); l.addLayout(area,1); self.sync_library_nav()
         # 5. Discover/project landing. Keep existing actions, only change presentation.
@@ -2087,20 +2318,18 @@ class Window(QMainWindow):
         self.library_collapse.setToolTip('展开资料库菜单' if visible else '收起资料库菜单')
 
     def build_note_dialog(self):
-        dialog=QDialog(self,Qt.WindowType.Dialog|Qt.WindowType.FramelessWindowHint)
-        prepare_form_dialog(dialog); dialog.setObjectName('libraryNoteDialog'); dialog.setFixedSize(640,500)
+        dialog=QDialog(self,Qt.WindowType.Dialog)
+        prepare_form_dialog(dialog); dialog.setObjectName('libraryNoteDialog'); dialog.setWindowTitle('新增资料'); dialog.setFixedSize(640,500)
         root=QVBoxLayout(dialog); root.setContentsMargins(0,0,0,0)
         surface=QFrame(); surface.setObjectName('libraryDialogSurface'); surface_layout=QVBoxLayout(surface); surface_layout.setContentsMargins(0,0,0,0); surface_layout.setSpacing(0); root.addWidget(surface)
-        toolbar=QFrame(); toolbar.setObjectName('libraryDialogToolbar'); toolbar_layout=QHBoxLayout(toolbar); toolbar_layout.setContentsMargins(18,12,12,12); toolbar_title=QLabel('新增资料'); toolbar_title.setObjectName('libraryDialogTitle'); toolbar_layout.addWidget(toolbar_title); toolbar_layout.addStretch(1)
-        close=QPushButton('关闭'); set_button_role(close,'secondary'); close.setToolTip('关闭'); close.clicked.connect(dialog.reject); toolbar_layout.addWidget(close); surface_layout.addWidget(toolbar)
         content=QFrame(); content.setObjectName('libraryDialogContent'); form=QVBoxLayout(content); form.setContentsMargins(22,20,22,20); form.setSpacing(10); surface_layout.addWidget(content,1)
         self.note_title=FormLineEdit(); self.note_title.setPlaceholderText('标题'); form.addWidget(self.note_title)
         self.note_content=FormTextArea(); self.note_content.setPlaceholderText('文本或 Markdown 内容'); form.addWidget(self.note_content,1)
         buttons=QHBoxLayout(); buttons.addStretch(1); save=self.button(buttons,'保存为新资料',self.add_note); set_button_role(save,'primary'); import_button=self.button(buttons,'导入本地文本',self.import_note); set_button_role(import_button,'secondary'); form.addLayout(buttons)
-        self.note_dialog=dialog; self.note_dialog_title=toolbar_title; self.note_dialog_save_pending=False
+        self.note_dialog=dialog; self.note_dialog_save_pending=False
 
     def show_new_note_dialog(self, title='新增资料'):
-        self.note_dialog_title.setText(title); self.note_title.clear(); self.note_content.clear(); self.note_dialog_save_pending=False; self.note_dialog.show(); self.note_dialog.raise_(); self.note_dialog.activateWindow(); self.note_title.setFocus()
+        self.note_dialog.setWindowTitle(title); self.note_title.clear(); self.note_content.clear(); self.note_dialog_save_pending=False; self.note_dialog.show(); self.note_dialog.raise_(); self.note_dialog.activateWindow(); self.note_title.setFocus()
 
     def library_new_menu(self):
         menu=prepare_popup_menu(QMenu(self)); menu.addAction('Markdown / 文本文档',self.new_note_draft); menu.addAction('上传和导入文本',self.import_note)
@@ -2190,8 +2419,8 @@ class Window(QMainWindow):
 
     def make_context_chip(self, remove, tooltip):
         box=QFrame(); box.setObjectName('contextChip'); layout=QHBoxLayout(box); layout.setContentsMargins(8,1,4,1); layout.setSpacing(3)
-        label=QLabel(); label.setTextFormat(Qt.TextFormat.PlainText); layout.addWidget(label)
-        x=QPushButton(); x.setObjectName('chipRemove'); x.setIcon(line_icon('close',size=15)); x.setIconSize(QSize(15,15)); x.setFixedSize(20,20); x.setAccessibleName(tooltip); x.setToolTip(tooltip); x.clicked.connect(remove); layout.addWidget(x)
+        label=QLabel(); label.setTextFormat(Qt.TextFormat.PlainText); label.setAlignment(Qt.AlignmentFlag.AlignLeft|Qt.AlignmentFlag.AlignVCenter); layout.addWidget(label,0,Qt.AlignmentFlag.AlignVCenter|Qt.AlignmentFlag.AlignLeft)
+        x=QPushButton(); x.setObjectName('chipRemove'); x.setIcon(line_icon('close',size=15)); x.setIconSize(QSize(15,15)); x.setFixedSize(20,20); x.setAccessibleName(tooltip); x.setToolTip(tooltip); x.clicked.connect(remove); layout.addWidget(x,0,Qt.AlignmentFlag.AlignVCenter)
         return box,label,x
 
     def _fit_composer_pills(self):
@@ -2446,15 +2675,21 @@ class Window(QMainWindow):
         idx=self.task_team.findData(aid)
         if idx<0:
             self.statusBar().showMessage('专家团未同步，请刷新后重试。');return
+        self._task_detail_from_schedule=False
         self.clear_navigation(); self.work_pages.setCurrentIndex(0);self.task_tabs.setCurrentIndex(1);self.task_team.setCurrentIndex(idx)
 
     @staticmethod
     def item_data(widget):
+        if hasattr(widget, 'current_data'):
+            return widget.current_data()
         item=widget.currentItem()
         return item.data(Qt.ItemDataRole.UserRole) if item else None
 
     @staticmethod
     def fill_list(widget,items,label):
+        if hasattr(widget, 'set_items'):
+            widget.set_items(items)
+            return
         selected=Window.item_data(widget); selected_id=selected.get('id') if selected else None
         widget.blockSignals(True); widget.clear(); target=None
         for data in items:
@@ -2522,6 +2757,7 @@ class Window(QMainWindow):
         self.project_tools.update_connector_card()
         self.filter_experts(self.expert_search.text()); self.filter_private_experts(self.private_expert_search.text()); self.skill_list.filter_text(self.skill_list_search.text()); self.connector_list.filter_text(self.connector_list_search.text())
         self.fill_list(self.schedule_list,result['schedules'],lambda a:f"{a['status']} · {datetime.fromtimestamp(a['due_at']):%m-%d %H:%M:%S} · {a['instruction'][:50]}")
+        self.update_schedule_actions()
         self.schedule_list.setVisible(bool(result['schedules'])); self.schedule_empty.setVisible(not result['schedules'])
         if self.schedule_dialog_save_pending:
             self.schedule_dialog_save_pending=False; self.schedule_dialog.accept()
@@ -2637,9 +2873,16 @@ class Window(QMainWindow):
         a=self.item_data(self.schedule_list)
         if a and a['status']=='scheduled':self.mutate_refresh(lambda api:api.cancel_schedule(a['id']),'取消定时任务')
 
+    def update_schedule_actions(self):
+        """Reflect the selected schedule record's supported actions."""
+        a=self.item_data(self.schedule_list)
+        self.cancel_schedule_button.setEnabled(bool(a and a.get('status')=='scheduled'))
+        self.open_schedule_button.setEnabled(bool(a and a.get('task_id')))
+
     def open_scheduled_task(self):
         a=self.item_data(self.schedule_list)
         if a and a.get('task_id'):
+            self._task_detail_from_schedule=True
             self.clear_navigation(); self.work_pages.setCurrentIndex(0);self.task_tabs.setCurrentIndex(1);self.task_id_input.setText(a['task_id']);self.query_task()
 
     def add_note(self):
@@ -2676,7 +2919,9 @@ class Window(QMainWindow):
         if path:self.submit('export',lambda:self.client.api.export_data(path),'正在导出当前账号数据…')
 
     def reset_features(self):
+        self._task_detail_from_schedule=False
         for widget in (self.private_expert_list,self.expert_list,self.team_list,self.basic_list,self.skill_list,self.connector_list,self.schedule_list,self.note_list):widget.clear()
+        self.update_schedule_actions()
         if self._composer_popup is not None:self._composer_popup.close()
         self._catalog_profiles={}; self._composer_skills={}; self._composer_connectors={}; self._composer_catalog_at=None; self._composer_pending_category=None
         self.change_connector_category('全部')
@@ -2818,6 +3063,7 @@ class Window(QMainWindow):
             self.browse_history683(kind,rid);return
         if self.busy:return
         if kind=='task':
+            self._task_detail_from_schedule=True
             self.clear_navigation();self.work_pages.setCurrentIndex(0);self.task_tabs.setCurrentIndex(1);self._recent_pending_key=('task',rid);self.repaint_recent()
             self.task_id_input.setText(rid);self.query_task();return
         if kind!='session':return
@@ -2859,6 +3105,7 @@ class Window(QMainWindow):
             if not live:self.heading.setText('请选择会话');self.output.clear();self.set_home(True)
         self.cancel_history683();self.render_timer.stop();self._pending_delta682.clear()
         self.clear_navigation();self.work_pages.setCurrentIndex(0)
+        self._task_detail_from_schedule=(kind=='task')
         if kind=='session':
             self.task_tabs.setCurrentIndex(0)
             if live and rid==live.sid:
@@ -2961,6 +3208,7 @@ class Window(QMainWindow):
         self.submit('refresh', create, '正在创建会话…')
 
     def start_draft(self):
+        self._task_detail_from_schedule=False
         self.cancel_history683();self._chat_render_dirty683=None;self._lake611_feedback_request=None
         # Do not create an empty server session merely by opening the home page.
         self.clear_composer_options()
@@ -2972,11 +3220,22 @@ class Window(QMainWindow):
     def render_history(self, history):
         self.session_id=history['session_id']; self._recent_pending_key=None; self.heading.setText(history.get('title','会话'))
         self._chat_render_dirty683=None;self._lake611_feedback_request=self._feedback683.get(self.session_id)
-        self.render_timer.stop(); self._messages=[dict(role=m['role'],content=m['content'],finish_reason=m.get('finish_reason')) for m in history['messages']];self.update_continue605()
+        self.render_timer.stop(); self._messages=[dict(role=m['role'],content=m['content'],finish_reason=m.get('finish_reason')) for m in history['messages']]
+        if history.get('updated_at') and self._messages and self._messages[-1].get('role')=='assistant':
+            try:
+                completed_at=datetime.fromisoformat(str(history['updated_at']).replace('Z','+00:00')).astimezone().strftime('%Y-%m-%d %H:%M:%S')
+                self._messages[-1]['completion_text']='完成回答 · '+completed_at
+            except (TypeError,ValueError,OverflowError,OSError):
+                pass
+        self.update_continue605()
         self.set_home(not self._messages); self.output.clear(); self.render_conversation()
         self.output.verticalScrollBar().setValue(self.output.verticalScrollBar().maximum())
         label='离线内存' if getattr(self.client.api,'is_demo',False) else '云端已保存'
-        self.detail.setText(f"{label} {history['turns']} 轮对话"+(' · 仅展示最近记录' if history.get('truncated') else ''));self.repaint_recent()
+        self.detail.setText(f"{label} {history['turns']} 轮对话"+(' · 仅展示最近记录' if history.get('truncated') else ''))
+        # The history request completes after the page/tab switch. Recompute the
+        # primary highlight from the loaded session instead of leaving "新建任务"
+        # selected from the previous route.
+        self._sync_navigation_highlight()
 
     @Slot(str)
     def show_web_progress(self,text):
@@ -2999,6 +3258,10 @@ class Window(QMainWindow):
         visible=self.chat_visible683();self.render_timer.stop();self._pending_delta682.clear()
         live.finish(result,error);self._live_chat683=None
         if result is not None:
+            if live.messages and live.messages[-1].get('role')=='assistant':
+                latency=result.get('latency_ms')
+                if isinstance(latency,(int,float)):
+                    live.messages[-1]['completion_text']=f"完成回答 · {latency / 1000:.2f}s"
             request=result.get('request_id') if result.get('history_saved') else None
             if request:self._feedback683[live.sid]=request
             else:self._feedback683.pop(live.sid,None)

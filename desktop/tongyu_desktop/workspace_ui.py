@@ -2,8 +2,8 @@
 from pathlib import Path
 import os
 import difflib
-from PySide6.QtCore import Qt, QSize, QPoint
-from PySide6.QtWidgets import (QFrame,QVBoxLayout,QHBoxLayout,QPushButton,QLineEdit,
+from PySide6.QtCore import Qt, QSize, QPoint, QEvent
+from PySide6.QtWidgets import (QApplication,QFrame,QVBoxLayout,QHBoxLayout,QPushButton,QLineEdit,
     QListWidget,QListWidgetItem,QFileDialog,QInputDialog,QMessageBox,QDialog,
     QLabel,QPlainTextEdit,QTreeWidget,QTreeWidgetItem,QMenu,QComboBox,QTabWidget,QSizePolicy)
 from .ui.controls import FormComboBox, FormLineEdit, FluentArrowButton, prepare_form_dialog, set_button_role
@@ -16,19 +16,22 @@ ROLE=Qt.ItemDataRole.UserRole
 YES=QMessageBox.StandardButton.Yes
 
 
-class GroupPopup(QDialog):
+class GroupPopup(QFrame):
     def __init__(self, ui):
-        super().__init__(ui.owner,Qt.WindowType.Dialog|Qt.WindowType.FramelessWindowHint)
-        prepare_form_dialog(self)
+        super().__init__(ui.owner,Qt.WindowType.Popup|Qt.WindowType.FramelessWindowHint|Qt.WindowType.NoDropShadowWindowHint)
         self.setAttribute(Qt.WidgetAttribute.WA_DeleteOnClose)
-        self.setObjectName('composerPopup'); self.ui=ui; self.setFixedWidth(282)
-        layout=QVBoxLayout(self);layout.setContentsMargins(8,8,8,8);layout.setSpacing(4)
-        self.search=FormLineEdit();self.search.setObjectName('popupSearch');self.search.setPlaceholderText('搜索分组');layout.addWidget(self.search)
-        self.items=QListWidget();self.items.setObjectName('popupResults');self.items.setMinimumHeight(65);self.items.setMaximumHeight(245);layout.addWidget(self.items)
+        self.setAttribute(Qt.WidgetAttribute.WA_StyledBackground, True)
+        self.setAttribute(Qt.WidgetAttribute.WA_TranslucentBackground, True)
+        self.setObjectName('groupPopup'); self.ui=ui; self.setFixedWidth(282)
+        outer=QVBoxLayout(self);outer.setContentsMargins(0,0,0,0);outer.setSpacing(0)
+        surface=QFrame(self);surface.setObjectName('groupPopupSurface');surface.setAttribute(Qt.WidgetAttribute.WA_StyledBackground, True);outer.addWidget(surface)
+        layout=QVBoxLayout(surface);layout.setContentsMargins(8,8,8,8);layout.setSpacing(4)
+        self.search=FormLineEdit(surface);self.search.setObjectName('popupSearch');self.search.setPlaceholderText('搜索分组');self.search.installEventFilter(self);layout.addWidget(self.search)
+        self.items=QListWidget(surface);self.items.setObjectName('popupResults');self.items.setMinimumHeight(65);self.items.setMaximumHeight(245);layout.addWidget(self.items)
         self.items.itemClicked.connect(self.pick);self.items.itemActivated.connect(self.pick)
         self.search.textChanged.connect(self.refresh)
         sep=QFrame();sep.setFixedHeight(1);sep.setStyleSheet('background:#e6edf2;border:0;');layout.addWidget(sep)
-        for title,icon,action in [('新建分组','new',lambda:ui.add_group(True)),('选择本地文件夹','folder',lambda:ui.add_group(False)),('取消分组','close',ui.remove_selection)]:
+        for title,icon,action in [('新建分组','new',lambda:ui.add_group(True)),('选择本地文件夹','folder',lambda:ui.add_group(False)),('清除当前分组','close',ui.remove_selection)]:
             b=QPushButton(title);b.setObjectName('popupFooter');set_button_role(b,'tertiary');b.setProperty('tongyuControl', True);b.setIcon(ui.icon(icon));b.clicked.connect(lambda checked=False,f=action:self.action(f));layout.addWidget(b)
         self.refresh('')
 
@@ -46,7 +49,22 @@ class GroupPopup(QDialog):
         anchor=self.ui.group_button;self.adjustSize();pos=anchor.mapToGlobal(QPoint(0,0));screen=anchor.screen().availableGeometry()
         x=max(screen.left(),min(pos.x(),screen.right()-self.width()+1));y=pos.y()-self.height()-5
         if y<screen.top():y=pos.y()+anchor.height()+5
-        self.move(x,max(screen.top(),min(y,screen.bottom()-self.height()+1)));self.show();self.search.setFocus()
+        self.move(x,max(screen.top(),min(y,screen.bottom()-self.height()+1)))
+        QApplication.instance().installEventFilter(self)
+        self.show();self.search.setFocus()
+
+    def eventFilter(self, watched, event):
+        if event.type()==QEvent.Type.KeyPress and event.key()==Qt.Key.Key_Escape:
+            self.close();return True
+        if event.type()==QEvent.Type.MouseButtonPress and self.isVisible():
+            if watched is not self and not self.isAncestorOf(watched):
+                self.close()
+        return super().eventFilter(watched,event)
+
+    def closeEvent(self, event):
+        app=QApplication.instance()
+        if app is not None:app.removeEventFilter(self)
+        super().closeEvent(event)
 
     def pick(self,item):
         gid=item.data(ROLE)

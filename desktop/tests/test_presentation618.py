@@ -81,7 +81,7 @@ class QtPresentationTests(unittest.TestCase):
         with patch.object(view,'_queue_math'):
             view.render_chat((('user','```python\nprint(1)'),('assistant','## PPO\n\n$$x^2$$\n\n正文')))
             text=view.document().toPlainText()
-            self.assertIn('你',text)
+            self.assertNotIn('你',text)
             self.assertIn('Tongyu',text)
             self.assertIn('PPO',text)
             self.assertIn('$$x^2$$',text)

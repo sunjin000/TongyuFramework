@@ -1,5 +1,7 @@
 **/.venv/
 **/__pycache__/
+**/.agent/
+**/.agents/
 **/.env
 **/data/
 **/dev_data/

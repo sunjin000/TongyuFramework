@@ -276,6 +276,15 @@ def set_button_role(button: QPushButton, role: str = 'secondary') -> QPushButton
     return button
 
 
+def repolish_semantic_buttons(root: QWidget) -> None:
+    """Reapply global QSS after dynamic button-role properties are assigned."""
+    for button in root.findChildren(QPushButton):
+        if button.property('headerRole') or button.property('buttonRole'):
+            button.style().unpolish(button)
+            button.style().polish(button)
+            button.update()
+
+
 class ContentPageTabBar(QTabBar):
     """Shared borderless text tabs for switching content inside a page."""
 
@@ -620,8 +629,9 @@ class FormComboFilterPopup(QFrame):
         self.combo = combo
         self.setObjectName('formComboPopup')
         self.setAttribute(Qt.WidgetAttribute.WA_StyledBackground, True)
+        self.setAttribute(Qt.WidgetAttribute.WA_TranslucentBackground, True)
         self.setStyleSheet(
-            'QFrame#formComboPopup { background:#ffffff; border:1px solid #bfd5e1; border-radius:8px; }'
+            'QFrame#formComboPopupSurface { background:#ffffff; border:1px solid #bfd5e1; border-radius:8px; }'
             'QLineEdit#formComboPopupSearch { background:#f7fbfd; color:#17394b; border:1px solid #d5e5ec; border-radius:6px; padding:5px 9px; }'
             'QLineEdit#formComboPopupSearch:focus { border-color:#7db9dc; }'
             'QListView#formComboPopupList { background:#ffffff; color:#17394b; border:0; padding:4px; outline:0; }'
@@ -634,19 +644,26 @@ class FormComboFilterPopup(QFrame):
         self.proxy.setSourceModel(combo.model())
         self.proxy.setFilterCaseSensitivity(Qt.CaseSensitivity.CaseInsensitive)
         self.proxy.setFilterKeyColumn(combo.modelColumn())
-        self.search = QLineEdit(self)
+        self.surface = QFrame(self)
+        self.surface.setObjectName('formComboPopupSurface')
+        self.surface.setAttribute(Qt.WidgetAttribute.WA_StyledBackground, True)
+        self.search = QLineEdit(self.surface)
         self.search.setObjectName('formComboPopupSearch')
         self.search.setPlaceholderText('筛选选项')
         self.search.textChanged.connect(self._filter)
         self.search.installEventFilter(self)
-        self.list = FormDropdownListView(self)
+        self.list = FormDropdownListView(self.surface)
         self.list.setObjectName('formComboPopupList')
         self.list.setModel(self.proxy)
         self.list.clicked.connect(self._select)
-        self.empty = QLabel('暂无匹配选项', self)
+        self.empty = QLabel('暂无匹配选项', self.surface)
         self.empty.setObjectName('formComboPopupEmpty')
         self.empty.setAlignment(Qt.AlignmentFlag.AlignCenter)
-        layout = QVBoxLayout(self)
+        outer = QVBoxLayout(self)
+        outer.setContentsMargins(0, 0, 0, 0)
+        outer.setSpacing(0)
+        outer.addWidget(self.surface)
+        layout = QVBoxLayout(self.surface)
         layout.setContentsMargins(8, 8, 8, 8)
         layout.setSpacing(6)
         layout.addWidget(self.search)
@@ -712,10 +729,14 @@ class FormComboFramePopup(QFrame):
         self.combo = combo
         self.setObjectName('formComboFramePopup')
         self.setAttribute(Qt.WidgetAttribute.WA_StyledBackground, True)
+        self.setAttribute(Qt.WidgetAttribute.WA_TranslucentBackground, True)
         self.setStyleSheet(
-            'QFrame#formComboFramePopup { background:#ffffff; border:1px solid #bfd5e1; border-radius:8px; }'
+            'QFrame#formComboFramePopupSurface { background:#ffffff; border:1px solid #bfd5e1; border-radius:8px; }'
         )
-        self.list = QListView(self)
+        self.surface = QFrame(self)
+        self.surface.setObjectName('formComboFramePopupSurface')
+        self.surface.setAttribute(Qt.WidgetAttribute.WA_StyledBackground, True)
+        self.list = QListView(self.surface)
         self.list.setObjectName('formComboFramePopupList')
         self.list.setFrameShape(QFrame.Shape.NoFrame)
         self.list.setItemDelegate(FormDropdownDelegate(self.list))
@@ -734,7 +755,11 @@ class FormComboFramePopup(QFrame):
         self.list.clicked.connect(self._select)
         self.list.activated.connect(self._select)
         self.list.installEventFilter(self)
-        layout = QVBoxLayout(self)
+        outer = QVBoxLayout(self)
+        outer.setContentsMargins(0, 0, 0, 0)
+        outer.setSpacing(0)
+        outer.addWidget(self.surface)
+        layout = QVBoxLayout(self.surface)
         layout.setContentsMargins(1, 1, 1, 1)
         layout.setSpacing(0)
         layout.addWidget(self.list)

@@ -4,6 +4,102 @@
 业务含义由 Qt 动态属性表达，样式不得依赖按钮文字、父级位置或偶然的
 `objectName`。
 
+## 统一单行控件外框高度
+
+按钮、单行输入框、搜索框、下拉选择框和数字选择框统一使用 `34px` 的
+实际外框高度。Python 控件通过 `setFixedHeight(34)` 或共享控件辅助方法
+控制外框；QSS 中的 `height` 是内容盒高度。按钮垂直 padding 为 0，使用
+`height:32px`；单行输入框和下拉框使用 `6px` 上下 padding，因此使用
+`height:20px`。两者都加上上下各 `1px` 边框后，最终外框都是 `34px`。
+
+禁止同时使用 `setFixedHeight(34)` 和带边框的 QSS `height:34px`，否则在
+Fusion/Windows 样式下可能得到 `36px` 实际高度，或在父布局中裁掉底部
+边框。所有单行控件必须检查实际 `widget.height()`，不能只检查 QSS 文本。
+
+多行输入框（`QPlainTextEdit` / `QTextEdit`）不适用该固定高度规则，按照
+内容区、最小高度和页面布局单独定义。
+
+`QLineEdit`、`SearchLineEdit`、`FormComboBox`、`FramePopupComboBox` 和
+`FormSpinBox` 等单行控件必须复用上述 `34px` 外框契约，与按钮共享顶部和
+底部基线；多行输入框不得为了对齐而强行设置 `34px`。
+
+## 左侧主菜单（一级菜单）
+
+一级菜单是桌面端左侧导航中的 6 个入口：`新建任务`、`助理`、
+`专家·技能·连接器`、`定时任务`、`资料库`、`发现`。它们使用同一个
+`QListWidget#navigation`，菜单项文字、图标和点击行为属于同一行，不得为
+单个入口追加独立的 hover 或选中规则。
+
+- 文字使用当前应用默认的常规字重；选中后不加粗，只改变文字颜色为
+  `#15384a`。
+- 每个菜单项的实际高度为 `34px`，相邻菜单项间隔为 `0px`，6 个入口的
+  导航区域高度为 `204px`。左右内边距为 `9px`，圆角为 `6px`。
+- 默认状态背景透明；hover 使用 `#cee7f7`；选中使用 `#b7e1f8`。一级
+  菜单恢复原有连续排列，不因增加行间隔而裁掉最后的“发现”入口。
+- “发现”是带二级菜单的特殊入口，鼠标 hover 时使用与其他一级菜单一致的
+  `#cee7f7` 背景，但不打开二级菜单；只有点击“发现”后才打开二级菜单。
+- 一级菜单的 hover 只改变视觉状态，不触发二级菜单或业务动作。入口的
+  点击仍由现有导航信号统一处理；`发现` 的二级菜单也必须保留现有的
+  点击触发约束。
+
+对应 QSS 契约：
+
+```qss
+QListWidget#navigation::item {
+    padding: 0 9px;
+    border-radius: 6px;
+}
+
+QListWidget#navigation::item:selected {
+    background: #b7e1f8;
+    color: #15384a;
+}
+
+QListWidget#navigation::item:hover,
+QListWidget#recent::item:hover { background: #cee7f7; }
+```
+
+## 资料库二级菜单
+
+资料库左侧栏中的“我的资料”“本地内容”“团队空间”是分组标题，不是可
+点击菜单项。分组标题复用左侧主导航下方“最近”的 `sideSection` 样式：
+`13px`、`600` 字重、`#567788`。可操作的二级菜单项使用
+`QPushButton#libraryAction`，保持左对齐、34px 高度、7px 圆角；hover 使用
+浅蓝底色。分组之间在原有 4px 布局间隔之外增加 8px 空白，避免标题和
+上一组菜单项贴得过近。选中项只使用选中背景和文字颜色，不加粗文字。
+
+“与我共享（待接入）”和“我的收藏（待接入）”属于禁用菜单项，必须使用
+`:disabled` 的灰色文字 `#a5b2ba`，且不产生 hover 高亮或点击业务动作。
+“授权共享功能待接入”是“团队空间”下的说明性文字，不是菜单项；使用
+`14px` 常规字重和灰色 `#8a9da7`，与上方二级菜单项保持相同字号，但不
+响应点击。
+
+## 定时任务卡片网格
+
+定时任务不使用固定行高的列表项，改用 `ScheduleCardGrid` 承载
+`ScheduleCard`。网格依据真实 `QScrollArea.viewport().width()` 自动计算列数，
+不依据主窗口宽度或任务数量：
+
+```python
+available = max(1, viewport.width())
+columns = max(1, (available + 14) // (320 + 14))
+```
+
+卡片最小宽度为 `320px`，卡片间距为 `14px`，卡片高度为 `192px`，网格禁用
+横向滚动并保持顶部对齐。窗口变宽时允许自然扩展为 2、3、4、5 列及更多；
+窗口变窄时回落为单列，不得出现卡片重叠或横向滚动条。
+
+每张卡片展示状态、执行时间、任务指令、执行目标、技能/资料检索条件、关联
+任务 ID 和错误信息（存在时）。卡片点击只改变当前选中任务，原有“取消待运行项”
+和“查看关联任务”按钮继续读取同一任务对象，不改变服务端数据和业务回调。
+
+按钮可用性由当前选中的任务记录决定：没有选中卡片时两个按钮均禁用；只有
+`status == "scheduled"`（待运行）时允许“取消待运行项”；只有记录包含
+`task_id` 时允许“查看关联任务”。定时任务进入 `dispatching`、`submitted`、
+`cancelled` 或 `failed` 后不可取消；未生成关联任务 ID 前不可查看关联任务。
+卡片的“关联任务”信息紧邻“定时任务 ID”，剩余空间放在 ID 下方，避免中间
+出现无业务意义的大间隔。
+
 ## 次要按钮（白色按钮）
 
 白色按钮使用 `buttonRole="secondary"`：
@@ -19,7 +115,7 @@ button.setSizePolicy(QSizePolicy.Policy.Preferred, QSizePolicy.Policy.Fixed)
 
 ```qss
 QPushButton[buttonRole="secondary"] {
-    height: 34px;
+    height: 32px;
     min-height: 0;
     padding: 0 12px;
     background: #ffffff;
@@ -81,7 +177,7 @@ button.setSizePolicy(QSizePolicy.Policy.Preferred, QSizePolicy.Policy.Fixed)
 
 ```qss
 QPushButton[buttonRole="tertiary"] {
-    height: 34px;
+    height: 32px;
     min-height: 0;
     padding: 0 12px;
     background: #f4f9fc;
@@ -139,7 +235,7 @@ button.setSizePolicy(QSizePolicy.Policy.Preferred, QSizePolicy.Policy.Fixed)
 
 ```qss
 QPushButton[buttonRole="danger"] {
-    height: 34px;
+    height: 32px;
     min-height: 0;
     padding: 0 12px;
     background: #fff7f6;
@@ -208,7 +304,7 @@ button.setSizePolicy(QSizePolicy.Policy.Preferred, QSizePolicy.Policy.Fixed)
 
 ```qss
 QPushButton[buttonRole="primary"] {
-    height: 34px;
+    height: 32px;
     min-height: 0;
     padding: 0 12px;
     background: #1681b5;
@@ -267,12 +363,12 @@ button.setAccessibleName("刷新")
 
 ```qss
 QPushButton[buttonRole="icon"] {
-    width: 34px;
-    height: 34px;
-    min-width: 34px;
-    max-width: 34px;
-    min-height: 34px;
-    max-height: 34px;
+    width: 32px;
+    height: 32px;
+    min-width: 32px;
+    max-width: 32px;
+    min-height: 32px;
+    max-height: 32px;
     padding: 0;
     background: #ffffff;
     border: 1px solid #d5e5ec;
@@ -384,6 +480,13 @@ combo.addItem('自动团队编排', None)
 的共享实现）。它继续保留 `QComboBox` 的当前值、数据模型和信号行为，但不调用
 原生 `QComboBox.showPopup()`；短列表由项目自有的无边框 `QFrame(Qt.Popup)` 承载，
 长列表使用带“筛选选项”输入框的项目自有弹出层。
+
+带搜索框、可滚动列表和多个业务按钮的复杂选择弹层也使用非模态
+`QFrame(Qt.Popup)`，由内部 surface 统一绘制白色背景、可见边框和圆角，支持
+再次点击入口、点击外部区域和 `Esc` 收起。`QMenu` 仅用于纯动作菜单，不嵌入
+搜索框或复杂列表；`QDialog` 保留给需要确认、编辑或授权的真正模态流程。
+其中带左右二级区域的弹层，初始状态也要保留右侧区域的固定高度，避免切换
+二级内容时弹层整体跳变；右侧列表内容超出可用高度时使用纵向滚动条。
 
 最终视觉规则如下：
 

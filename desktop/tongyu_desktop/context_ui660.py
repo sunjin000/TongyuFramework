@@ -3,12 +3,27 @@ No network I/O on the Qt event thread; caller submits load/save operations.
 """
 from PySide6.QtCore import Qt
 from PySide6.QtWidgets import (QDialog,QVBoxLayout,QHBoxLayout,QLabel,QListWidget,QListWidgetItem,
-    QPlainTextEdit,QCheckBox,QComboBox,QSpinBox,QPushButton,QDialogButtonBox,QInputDialog,QMessageBox)
+    QPlainTextEdit,QCheckBox,QComboBox,QSpinBox,QPushButton,QMessageBox)
 from .ui.controls import CONTROL_HEIGHT, FormComboBox, FormSpinBox, prepare_form_dialog, set_button_role
 
 
 def _button(row,text,fn):
     b=QPushButton(text);set_button_role(b,'secondary');b.setProperty('tongyuControl', True);b.clicked.connect(fn);row.addWidget(b);return b
+
+
+def _memory_text_dialog(parent, title, prompt, initial=''):
+    """Use an explicit form so the memory dialog buttons are controllable."""
+    dlg=prepare_form_dialog(QDialog(parent));dlg.setWindowTitle(title);dlg.setMinimumWidth(520)
+    layout=QVBoxLayout(dlg);layout.setContentsMargins(18,16,18,16);layout.setSpacing(10)
+    label=QLabel(prompt);label.setWordWrap(True);layout.addWidget(label)
+    editor=QPlainTextEdit();editor.setPlainText(initial);editor.setMinimumHeight(150);layout.addWidget(editor,1)
+    buttons=QHBoxLayout();buttons.setContentsMargins(0,0,0,0);buttons.addStretch(1)
+    cancel=QPushButton('取消');confirm=QPushButton('确定')
+    set_button_role(cancel,'secondary');set_button_role(confirm,'primary')
+    cancel.clicked.connect(dlg.reject);confirm.clicked.connect(dlg.accept)
+    buttons.addWidget(cancel);buttons.addWidget(confirm);layout.addLayout(buttons)
+    editor.setFocus()
+    return (editor.toPlainText(),dlg.exec()==QDialog.DialogCode.Accepted)
 
 
 def open_context(owner,sid,data,memories):
@@ -52,7 +67,7 @@ def open_context(owner,sid,data,memories):
     group.currentIndexChanged.connect(refresh);refresh()
     row=QHBoxLayout()
     def add():
-        text,ok=QInputDialog.getMultiLineText(dlg,'新增长期记忆','请输入希望未来对话参考的偏好或事实。')
+        text,ok=_memory_text_dialog(dlg,'新增长期记忆','请输入希望未来对话参考的偏好或事实。')
         if not ok or not text.strip():return
         gid=group.currentData()
         scope=gid if gid and QMessageBox.question(dlg,'记忆范围','仅用于当前项目分组？选择否为当前账号。')==QMessageBox.StandardButton.Yes else None
@@ -62,7 +77,7 @@ def open_context(owner,sid,data,memories):
         item=mem.currentItem()
         if not item:return
         original=item.data(Qt.ItemDataRole.UserRole)
-        text,ok=QInputDialog.getMultiLineText(dlg,'编辑长期记忆','内容',original['text'])
+        text,ok=_memory_text_dialog(dlg,'编辑长期记忆','内容',original['text'])
         if not ok or not text.strip():return
         if len(text)>6000:QMessageBox.warning(dlg,'记忆过长','最多6000字符。');return
         # Preserve identity for pending locally-created memories.
@@ -92,7 +107,11 @@ def open_context(owner,sid,data,memories):
         for x in snap.get('sources',[]):lines.append(f"{labels.get(x['kind'],x['kind'])} · {x.get('title') or x.get('id')} · {x.get('estimated_input',0)}\n{x.get('preview','来源已不可用')}")
     else:lines.append('尚无上下文快照；发送新消息后可查看。')
     preview.setPlainText('\n\n'.join(lines));layout.addWidget(preview,2)
-    buttons=QDialogButtonBox(QDialogButtonBox.StandardButton.Save|QDialogButtonBox.StandardButton.Cancel);save_button=buttons.button(QDialogButtonBox.StandardButton.Save);cancel_button=buttons.button(QDialogButtonBox.StandardButton.Cancel);save_button.setText('保存设置');set_button_role(save_button,'primary');set_button_role(cancel_button,'secondary');buttons.accepted.connect(dlg.accept);buttons.rejected.connect(dlg.reject);layout.addWidget(buttons)
+    buttons=QHBoxLayout();buttons.setContentsMargins(0,0,0,0);buttons.addStretch(1)
+    cancel_button=QPushButton('取消');save_button=QPushButton('保存设置')
+    set_button_role(cancel_button,'secondary');set_button_role(save_button,'primary')
+    cancel_button.clicked.connect(dlg.reject);save_button.clicked.connect(dlg.accept)
+    buttons.addWidget(cancel_button);buttons.addWidget(save_button);layout.addLayout(buttons)
     if dlg.exec()!=QDialog.DialogCode.Accepted:return None
     ids=[sources.item(i).data(Qt.ItemDataRole.UserRole) for i in range(sources.count()) if sources.item(i).checkState()==Qt.CheckState.Checked]
     return {'history':history.isChecked(),'recent_turns':turns.value(),'input_budget':budget.value(),'group_id':group.currentData(),'project_sessions':ids,'memories':use_memory.isChecked()},pending
